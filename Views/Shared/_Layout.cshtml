@@ -1,0 +1,765 @@
+@using System.Security.Claims
+@using NikanCRM.Models
+@{
+    // ممکن است یک کاربر چند نقش داشته باشد؛ پس به اولین Claim نقش تکیه نمی‌کنیم.
+    var isAdmin = User.IsInRole(AppRole.Admin);
+    var isTreatmentManager = User.IsInRole(AppRole.TreatmentManager);
+    var isCareCoordinator = User.IsInRole(AppRole.CareCoordinator);
+    var isReception = User.IsInRole(AppRole.Reception);
+    var isDoctor = User.IsInRole(AppRole.Doctor);
+    var isFollowUpExpert = User.IsInRole(AppRole.FollowUpExpert);
+    var isFinance = User.IsInRole(AppRole.Finance);
+    var isHomeCareCompany = User.IsInRole(AppRole.HomeCareCompany);
+    var isHomeCareNurse = User.IsInRole(AppRole.HomeCareNurse);
+    var isHospitalPhysicianAssistant = User.IsInRole(AppRole.HospitalPhysicianAssistant);
+    var serviceDomainsClaim = User.FindFirstValue("ServiceDomains") ?? string.Empty;
+    var currentServiceDomains = serviceDomainsClaim.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    // کاربر خدماتی به صورت داینامیک از روی ServiceDomains تشخیص داده می‌شود، نه اسم شخص یا Role ثابت.
+    var isPartnerHomeCarePortal = isHomeCareCompany || isHomeCareNurse;
+    // پرستار و ادمین هوم‌کر حتی اگر ServiceDomains داشته باشند، باید منوی اختصاصی هوم‌کر را ببینند.
+    var isLimitedServiceUser = currentServiceDomains.Any() && !isHomeCareCompany && !isHomeCareNurse;
+    var isFollowUpOnlyUser = isFollowUpExpert && !isLimitedServiceUser;
+    var isHomeCareOnlyUser = isHomeCareCompany || isHomeCareNurse;
+    var isHospitalAssistantOnlyUser = isHospitalPhysicianAssistant;
+    var isFinanceOnlyUser = isFinance;
+    var isRestrictedOperationalUser = isLimitedServiceUser || isFollowUpOnlyUser || isHomeCareOnlyUser || isHospitalAssistantOnlyUser || isFinanceOnlyUser;
+    var canSeeCare = isAdmin || isTreatmentManager || isCareCoordinator || isReception || isDoctor;
+    var canSeeServices = isAdmin || isTreatmentManager || isCareCoordinator || isReception || isDoctor;
+    var canSeeHomeCare = isAdmin || isTreatmentManager || isCareCoordinator;
+    var canSeeFinance = isAdmin || isTreatmentManager || isFinance;
+    var canSeeManagement = isAdmin;
+    var canSeeReports = canSeeCare || canSeeFinance;
+    var impersonatedByUserId = User.FindFirstValue("ImpersonatedByUserId");
+    var isImpersonating = !string.IsNullOrWhiteSpace(impersonatedByUserId);
+    var impersonatedByName = User.FindFirstValue("ImpersonatedByName") ?? "مدیر سیستم";
+
+    // تشخیص گروه فعال منو به صورت سمت سرور؛ اگر لینک دقیق با جاوااسکریپت پیدا نشود، همین گروه باز می‌ماند.
+    var routeController = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
+    var routeAction = (ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty).ToLowerInvariant();
+    var activeMenuGroupKey = "";
+
+    if (routeController == "patients") activeMenuGroupKey = "patients";
+    else if (routeController == "patienthospitalizations") activeMenuGroupKey = "admission";
+    else if (routeController == "patientreferrals") activeMenuGroupKey = "navigation";
+    else if (routeController == "followups") activeMenuGroupKey = "followup";
+    else if (routeController == "prescriptionrequests") activeMenuGroupKey = "navigation";
+    else if (routeController == "patientservices" || routeController == "patientlabtests") activeMenuGroupKey = "navigation";
+    else if (routeController == "homecareplans" || routeController == "homecarevisits") activeMenuGroupKey = "navigation";
+    else if (routeController == "homecarenurses") activeMenuGroupKey = "manage";
+    else if (routeController == "hospitalvisitstatistics") activeMenuGroupKey = "reports";
+    else if (routeController == "referrers" || routeController == "referrerpayments") activeMenuGroupKey = "finance";
+    else if (routeController == "users" || routeController == "doctors" || routeController == "hospitals" || routeController == "settingoptions" || routeController == "services" || routeController == "activitylogs") activeMenuGroupKey = "manage";
+    else if (routeController == "reports")
+    {
+        activeMenuGroupKey = routeAction switch
+        {
+            "patients" or "files" => "patients",
+            "followups" => "followup",
+            "services" => "reports",
+            "referrals" => "reports",
+            "homecare" => "reports",
+            "finance" => "finance",
+            _ => "reports"
+        };
+    }
+
+    var activeDesktopMenuId = activeMenuGroupKey switch
+    {
+        "patients" => "desktopPatientsMenu",
+        "admission" => "desktopAdmissionMenu",
+        "navigation" => "desktopNavigationMenu",
+        "followup" => "desktopFollowUpMenu",
+        "finance" => "desktopFinanceMenu",
+        "reports" => "desktopReportsMenu",
+        "manage" => "desktopManageMenu",
+        _ => ""
+    };
+    var activeMobileMenuId = activeMenuGroupKey switch
+    {
+        "patients" => "mobilePatientsMenu",
+        "admission" => "mobileAdmissionMenu",
+        "navigation" => "mobileNavigationMenu",
+        "followup" => "mobileFollowUpMenu",
+        "finance" => "mobileFinanceMenu",
+        "reports" => "mobileReportsMenu",
+        "manage" => "mobileManageMenu",
+        _ => ""
+    };
+
+    Func<string, string> desktopToggleClass = key => activeMenuGroupKey == key ? "menu-group-toggle active-menu-group" : "menu-group-toggle collapsed";
+    Func<string, string> mobileToggleClass = key => activeMenuGroupKey == key ? "mobile-group-toggle active-menu-group" : "mobile-group-toggle collapsed";
+    Func<string, string> panelClass = key => activeMenuGroupKey == key ? "collapse show" : "collapse";
+    Func<string, string> expandedAttr = key => activeMenuGroupKey == key ? "true" : "false";
+}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @(isPartnerHomeCarePortal ? "سامانه مدیریت خدمات مراقبت در منزل" : "سامانه راهبری درمان نیکان سلامت")</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+    <link rel="manifest" href="~/manifest.json" />
+    <meta name="theme-color" content="#167a55" />
+    <link rel="apple-touch-icon" href="~/images/nikan-logo.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/table-sort.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/nikancrm-design-system.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-wrapper">
+        <aside class="sidebar desktop-sidebar">
+            <div class="brand-box">
+                <div class="brand-logo-box"><img src="~/images/nikan-logo.png" alt="لوگو" /></div>
+                @if (isPartnerHomeCarePortal)
+                {
+                    <div><h5>داده‌پردازان ایساتیس</h5><span>سامانه مراقبت در منزل</span></div>
+                }
+                else
+                {
+                    <div><h5>راهبری درمان</h5><span>نیکان سلامت ایساتیس</span></div>
+                }
+            </div>
+
+            <div class="menu-scroll">
+                <ul class="menu categorized-menu accordion-menu" id="desktopMainMenu">
+                    @if (!isLimitedServiceUser && !isHospitalAssistantOnlyUser)
+                    {
+                        <li class="menu-single"><a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i><span>داشبورد اصلی</span></a></li>
+                    }
+
+                    <li class="menu-single"><a asp-controller="Meetings" asp-action="Index"><i class="bi bi-calendar-event"></i><span>جلسات من</span></a></li>
+
+                    @if (isLimitedServiceUser)
+                    {
+                        <li class="menu-single"><a asp-controller="PatientReferrals" asp-action="MyWork"><i class="bi bi-list-task"></i><span>کارهای من</span></a></li>
+                        <li class="menu-single"><a asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i><span>مدیریت بیماران</span></a></li>
+                        <li class="menu-single"><a asp-controller="Patients" asp-action="Create"><i class="bi bi-person-plus"></i><span>بیمار جدید</span></a></li>
+                        <li class="menu-single"><a asp-controller="PatientServices" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i><span>گزارش خدمات من</span></a></li>
+                        <li class="menu-single"><a asp-controller="PatientServices" asp-action="Create"><i class="bi bi-clipboard2-plus"></i><span>ثبت خدمت</span></a></li>
+                        <li class="menu-single"><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل من</span></a></li>
+                    }
+                    else if (isFollowUpOnlyUser)
+                    {
+                        <li class="menu-single"><a asp-controller="FollowUps" asp-action="Index" asp-route-filter="all"><i class="bi bi-telephone"></i><span>فالواپ‌ها</span></a></li>
+                        <li class="menu-single"><a asp-controller="PrescriptionRequests" asp-action="Index"><i class="bi bi-prescription2"></i><span>نسخه‌ها</span></a></li>
+                        <li class="menu-single"><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل من</span></a></li>
+                    }
+                    else if (isHomeCareOnlyUser)
+                    {
+                        <li class="menu-single"><a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i><span>داشبورد</span></a></li>
+                        @if (isHomeCareNurse)
+                        {
+                            <li class="menu-single"><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="mine"><i class="bi bi-people"></i><span>بیماران من</span></a></li>
+                            <li class="menu-single"><a asp-controller="HomeCareVisits" asp-action="MyReports"><i class="bi bi-journal-medical"></i><span>گزارش‌های من</span></a></li>
+                            <li class="menu-single"><a asp-controller="HomeCareVisits" asp-action="SelectPlan"><i class="bi bi-clipboard2-plus"></i><span>ثبت گزارش</span></a></li>
+                        }
+                        else
+                        {
+                            <li class="menu-single"><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active"><i class="bi bi-house-heart"></i><span>بیماران شرکت</span></a></li>
+                            <li class="menu-single"><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="unassigned"><i class="bi bi-person-exclamation"></i><span>نیازمند تخصیص</span></a></li>
+                            <li class="menu-single"><a asp-controller="HomeCareNurses" asp-action="Index"><i class="bi bi-people"></i><span>مدیریت پرستاران</span></a></li>
+                        }
+                        <li class="menu-single"><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل من</span></a></li>
+                    }
+                    else if (isHospitalAssistantOnlyUser)
+                    {
+                        <li class="menu-single"><a asp-controller="HospitalVisitStatistics" asp-action="Index"><i class="bi bi-bar-chart-line"></i><span>داشبورد آمار ویزیت</span></a></li>
+                        <li class="menu-single"><a asp-controller="HospitalVisitStatistics" asp-action="Create"><i class="bi bi-clipboard2-plus"></i><span>ثبت آمار امروز</span></a></li>
+                        <li class="menu-single"><a asp-controller="HospitalVisitStatistics" asp-action="Index"><i class="bi bi-clock-history"></i><span>تاریخچه آمار</span></a></li>
+                        <li class="menu-single"><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل من</span></a></li>
+                    }
+                    else if (isFinanceOnlyUser)
+                    {
+                        <li class="menu-single"><a asp-controller="Referrers" asp-action="Index"><i class="bi bi-person-heart"></i><span>معرف‌ها</span></a></li>
+                        <li class="menu-single"><a asp-controller="ReferrerPayments" asp-action="Index"><i class="bi bi-bank"></i><span>پرداختی‌های معرف</span></a></li>
+                        <li class="menu-single"><a asp-controller="Reports" asp-action="Finance"><i class="bi bi-cash-coin"></i><span>گزارش مالی معرف‌ها</span></a></li>
+                        <li class="menu-single"><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل من</span></a></li>
+                    }
+                    else
+                    {
+                        <li class="menu-single disabled-menu-item"><a href="#" tabindex="-1" aria-disabled="true"><i class="bi bi-bell"></i><span>اعلان‌ها و هشدارها</span><em>غیرفعال</em></a></li>
+
+                        @if (canSeeCare)
+                        {
+                            <li class="menu-group">
+                                <button class="@(desktopToggleClass("patients"))" type="button" data-bs-toggle="collapse" data-bs-target="#desktopPatientsMenu" aria-expanded="@(expandedAttr("patients"))" aria-controls="desktopPatientsMenu">
+                                    <span><i class="bi bi-people"></i> بیماران</span><i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="@(panelClass("patients"))" id="desktopPatientsMenu" data-bs-parent="#desktopMainMenu">
+                                    <ul class="submenu">
+                                        <li><a asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i><span>مدیریت بیماران</span></a></li>
+                                        @if (isAdmin || isTreatmentManager || isCareCoordinator || isReception)
+                                        {
+                                            <li><a asp-controller="Patients" asp-action="Create"><i class="bi bi-person-plus"></i><span>ثبت بیمار جدید</span></a></li>
+                                        }
+                                        <li><a asp-controller="Reports" asp-action="Patients"><i class="bi bi-graph-up"></i><span>گزارش بیماران</span></a></li>
+                                        <li><a asp-controller="Reports" asp-action="Files"><i class="bi bi-file-earmark-medical"></i><span>مدارک پرونده</span></a></li>
+                                    </ul>
+                                </div>
+                            </li>
+
+                            <li class="menu-group">
+                                <button class="@(desktopToggleClass("admission"))" type="button" data-bs-toggle="collapse" data-bs-target="#desktopAdmissionMenu" aria-expanded="@(expandedAttr("admission"))" aria-controls="desktopAdmissionMenu">
+                                    <span><i class="bi bi-hospital"></i> بستری و پذیرش</span><i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="@(panelClass("admission"))" id="desktopAdmissionMenu" data-bs-parent="#desktopMainMenu">
+                                    <ul class="submenu">
+                                        @if (isAdmin || isTreatmentManager || isCareCoordinator || isReception)
+                                        {
+                                            <li><a asp-controller="PatientHospitalizations" asp-action="Create"><i class="bi bi-plus-square"></i><span>ثبت بستری</span></a></li>
+                                        }
+                                        <li><a asp-controller="PatientHospitalizations" asp-action="Index"><i class="bi bi-hospital"></i><span>مدیریت بستری‌ها</span></a></li>
+                                        <li><a asp-controller="PatientHospitalizations" asp-action="Report"><i class="bi bi-bar-chart-line"></i><span>گزارش و آمار بستری</span></a></li>
+                                    </ul>
+                                </div>
+                            </li>
+
+                            <li class="menu-group">
+                                <button class="@(desktopToggleClass("navigation"))" type="button" data-bs-toggle="collapse" data-bs-target="#desktopNavigationMenu" aria-expanded="@(expandedAttr("navigation"))" aria-controls="desktopNavigationMenu">
+                                    <span><i class="bi bi-signpost-split"></i> راهبری درمان</span><i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="@(panelClass("navigation"))" id="desktopNavigationMenu" data-bs-parent="#desktopMainMenu">
+                                    <ul class="submenu">
+                                        <li><a asp-controller="PatientReferrals" asp-action="Index"><i class="bi bi-signpost-split"></i><span>مسیرها و ارجاعات</span></a></li>
+                                        <li><a asp-controller="PatientReferrals" asp-action="Index" asp-route-filter="mine"><i class="bi bi-inboxes"></i><span>ارجاعات من</span></a></li>
+                                        @if (canSeeServices)
+                                        {
+                                            <li><a asp-controller="PatientServices" asp-action="Index"><i class="bi bi-heart-pulse"></i><span>خدمات درمانی</span></a></li>
+                                            @if (isAdmin || isTreatmentManager || isCareCoordinator || isReception)
+                                            {
+                                                <li><a asp-controller="PatientLabTests" asp-action="Index"><i class="bi bi-activity"></i><span>آزمایشات</span></a></li>
+                                            }
+                                        }
+                                        @if (canSeeCare)
+                                        {
+                                            <li><a asp-controller="PrescriptionRequests" asp-action="Index"><i class="bi bi-prescription2"></i><span>نسخه‌ها</span></a></li>
+                                        }
+                                        @if (canSeeHomeCare)
+                                        {
+                                            <li><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active"><i class="bi bi-house-heart"></i><span>هوم‌کر</span></a></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </li>
+
+                            <li class="menu-group">
+                                <button class="@(desktopToggleClass("followup"))" type="button" data-bs-toggle="collapse" data-bs-target="#desktopFollowUpMenu" aria-expanded="@(expandedAttr("followup"))" aria-controls="desktopFollowUpMenu">
+                                    <span><i class="bi bi-telephone"></i> فالواپ</span><i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="@(panelClass("followup"))" id="desktopFollowUpMenu" data-bs-parent="#desktopMainMenu">
+                                    <ul class="submenu">
+                                        <li><a asp-controller="FollowUps" asp-action="Index" asp-route-filter="mine"><i class="bi bi-telephone"></i><span>فالواپ‌های من</span></a></li>
+                                        <li><a asp-controller="FollowUps" asp-action="Index" asp-route-filter="overdue"><i class="bi bi-exclamation-triangle"></i><span>فالواپ‌های عقب‌افتاده</span></a></li>
+                                        @if (isAdmin || isTreatmentManager || isCareCoordinator || isReception)
+                                        {
+                                            <li><a asp-controller="FollowUps" asp-action="Create"><i class="bi bi-telephone-plus"></i><span>ثبت فالواپ</span></a></li>
+                                        }
+                                        <li><a asp-controller="Reports" asp-action="FollowUps"><i class="bi bi-bar-chart-line"></i><span>گزارش فالواپ</span></a></li>
+                                    </ul>
+                                </div>
+                            </li>
+                        }
+@if (canSeeFinance)
+                        {
+                            <li class="menu-group">
+                                <button class="@(desktopToggleClass("finance"))" type="button" data-bs-toggle="collapse" data-bs-target="#desktopFinanceMenu" aria-expanded="@(expandedAttr("finance"))" aria-controls="desktopFinanceMenu">
+                                    <span><i class="bi bi-wallet2"></i> مالی و معرف‌ها</span><i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="@(panelClass("finance"))" id="desktopFinanceMenu" data-bs-parent="#desktopMainMenu">
+                                    <ul class="submenu">
+                                        <li><a asp-controller="Referrers" asp-action="Index"><i class="bi bi-person-heart"></i><span>معرف‌ها</span></a></li>
+                                        <li><a asp-controller="ReferrerPayments" asp-action="Index"><i class="bi bi-bank"></i><span>پرداختی‌های معرف</span></a></li>
+                                        <li><a asp-controller="Reports" asp-action="Finance"><i class="bi bi-cash-coin"></i><span>گزارش مالی</span></a></li>
+                                    </ul>
+                                </div>
+                            </li>
+                        }
+
+                        @if (canSeeReports)
+                        {
+                            <li class="menu-group">
+                                <button class="@(desktopToggleClass("reports"))" type="button" data-bs-toggle="collapse" data-bs-target="#desktopReportsMenu" aria-expanded="@(expandedAttr("reports"))" aria-controls="desktopReportsMenu">
+                                    <span><i class="bi bi-bar-chart-line"></i> گزارشات</span><i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="@(panelClass("reports"))" id="desktopReportsMenu" data-bs-parent="#desktopMainMenu">
+                                    <ul class="submenu">
+                                        @if (canSeeCare)
+                                        {
+                                            <li><a asp-controller="Reports" asp-action="Patients"><i class="bi bi-people"></i><span>گزارش بیماران</span></a></li>
+                                            <li><a asp-controller="PatientHospitalizations" asp-action="Report"><i class="bi bi-hospital"></i><span>گزارش و آمار بستری</span></a></li>
+                                            @if (isAdmin || isTreatmentManager) { <li><a asp-controller="HospitalVisitStatistics" asp-action="Index" asp-fragment="history"><i class="bi bi-bar-chart-steps"></i><span>تاریخچه آمار ویزیت بیمارستان‌ها</span></a></li> }
+                                            <li><a asp-controller="Reports" asp-action="Services"><i class="bi bi-clipboard2-pulse"></i><span>گزارش خدمات</span></a></li>
+                                            <li><a asp-controller="Reports" asp-action="FollowUps"><i class="bi bi-telephone"></i><span>گزارش فالواپ</span></a></li>
+                                            <li><a asp-controller="PrescriptionRequests" asp-action="Report"><i class="bi bi-prescription2"></i><span>گزارش نسخه‌ها</span></a></li>
+                                            <li><a asp-controller="Reports" asp-action="Referrals"><i class="bi bi-signpost-split"></i><span>گزارش ارجاعات</span></a></li>
+                                            <li><a asp-controller="Reports" asp-action="HomeCare"><i class="bi bi-house-heart"></i><span>گزارش هوم‌کر</span></a></li>
+                                            <li><a asp-controller="Reports" asp-action="Files"><i class="bi bi-file-earmark-medical"></i><span>گزارش مدارک پرونده</span></a></li>
+                                        }
+                                        @if (canSeeFinance)
+                                        {
+                                            <li><a asp-controller="Reports" asp-action="Finance"><i class="bi bi-cash-coin"></i><span>گزارش مالی</span></a></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </li>
+                        }
+
+                        @if (canSeeManagement)
+                        {
+                            <li class="menu-group">
+                                <button class="@(desktopToggleClass("manage"))" type="button" data-bs-toggle="collapse" data-bs-target="#desktopManageMenu" aria-expanded="@(expandedAttr("manage"))" aria-controls="desktopManageMenu">
+                                    <span><i class="bi bi-gear"></i> مدیریت سیستم</span><i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="@(panelClass("manage"))" id="desktopManageMenu" data-bs-parent="#desktopMainMenu">
+                                    <ul class="submenu">
+                                        <li><a asp-controller="Users" asp-action="Index"><i class="bi bi-person-gear"></i><span>کاربران و نقش‌ها</span></a></li>
+                                        <li><a asp-controller="Doctors" asp-action="Index"><i class="bi bi-person-badge"></i><span>پزشکان</span></a></li>
+                                        <li><a asp-controller="Hospitals" asp-action="Index"><i class="bi bi-building"></i><span>بیمارستان‌ها و بخش‌ها</span></a></li>
+                                        <li><a asp-controller="Services" asp-action="Index"><i class="bi bi-list-check"></i><span>خدمات قابل ارائه</span></a></li>
+                                        <li><a asp-controller="SettingOptions" asp-action="Index"><i class="bi bi-sliders"></i><span>مقادیر پایه</span></a></li>
+                                        <li><a asp-controller="ActivityLogs" asp-action="Index"><i class="bi bi-shield-check"></i><span>تاریخچه فعالیت کاربران</span></a></li>
+                                        <li><a asp-controller="SmsSettings" asp-action="Index"><i class="bi bi-chat-dots"></i><span>تنظیمات پیامک</span></a></li>
+                                        <li><a asp-controller="SmsLogs" asp-action="Index"><i class="bi bi-list-check"></i><span>گزارش پیامک‌ها</span></a></li>
+                                    </ul>
+                                </div>
+                            </li>
+                        }
+                        <li class="menu-single"><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل من</span></a></li>
+                    }
+                </ul>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn mobile-menu-btn d-lg-none" type="button" id="mobileMenuOpenBtn" aria-controls="mobileFullMenu" aria-expanded="false" aria-label="باز کردن منو"><i class="bi bi-list"></i></button>
+                    <div>
+                        <h6>@ViewData["Title"]</h6>
+                        <span>مدیریت مسیر درمان، ارجاعات، فالواپ‌ها، هوم‌کر و خدمات بیمار</span>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <div class="global-date-time" id="globalDateTime" aria-label="تاریخ و ساعت فعلی تهران">
+                        <div class="global-date-time-icon"><i class="bi bi-clock-history"></i></div>
+                        <div class="global-date-time-copy">
+                            <strong id="globalClockTime">--:--:--</strong>
+                            <span id="globalClockDate">در حال دریافت تاریخ...</span>
+                        </div>
+                    </div>
+                    <a asp-controller="Account" asp-action="Profile" class="profile-mini">
+                        <img src="@(User.FindFirst("ProfileImagePath")?.Value ?? "/images/default-avatar.svg")" alt="عکس پروفایل" />
+                        <span class="profile-mini-text"><strong>@User.Identity?.Name</strong><small>@(User.FindFirst("RoleDisplay")?.Value ?? User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</small></span>
+                    </a>
+                    @if (isImpersonating)
+                    {
+                        <form asp-controller="Account" asp-action="StopImpersonation" method="post" class="d-none d-md-block">
+                            <button class="btn btn-sm btn-warning rounded-4" type="submit"><i class="bi bi-arrow-return-right"></i> بازگشت به مدیر</button>
+                        </form>
+                    }
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-none d-md-block"><button class="btn btn-sm btn-light rounded-4" type="submit">خروج</button></form>
+                </div>
+            </header>
+
+            <section class="page-content">
+                @if (isImpersonating)
+                {
+                    <div class="impersonation-banner">
+                        <span><i class="bi bi-eye"></i> شما از طرف @impersonatedByName وارد پنل کاربر <strong>@User.Identity?.Name</strong> شده‌اید.</span>
+                        <form asp-controller="Account" asp-action="StopImpersonation" method="post">
+                            <button type="submit" class="btn btn-sm btn-warning"><i class="bi bi-arrow-return-right"></i> بازگشت به پنل مدیر</button>
+                        </form>
+                    </div>
+                }
+                @if (TempData["Success"] != null) { <div class="alert alert-success rounded-4 border-0 shadow-sm">@TempData["Success"]</div> }
+                @RenderBody()
+                <div class="app-footer">@(isPartnerHomeCarePortal ? "© ۱۴۰۵ داده‌پردازان ایساتیس - کلیه حقوق مادی و معنوی محفوظ است." : "© ۱۴۰۵ شرکت نیکان سلامت ایساتیس - کلیه حقوق مادی و معنوی محفوظ است.")</div>
+            </section>
+        </main>
+    </div>
+
+    <nav class="mobile-bottom-nav @(isHospitalAssistantOnlyUser ? "hospital-assistant-bottom-nav" : "")" id="mobileBottomNav">
+        @if (isLimitedServiceUser)
+        {
+            <a asp-controller="PatientReferrals" asp-action="MyWork"><i class="bi bi-list-task"></i><span>کارهای من</span></a>
+            <a asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i><span>بیماران</span></a>
+            <button type="button" class="center-action" data-bs-toggle="modal" data-bs-target="#quickCreateModal"><i class="bi bi-plus-lg"></i></button>
+            <a asp-controller="PatientServices" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i><span>گزارش من</span></a>
+            <a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل</span></a>
+        }
+        else if (isFollowUpOnlyUser)
+        {
+            <a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i><span>داشبورد</span></a>
+            <a asp-controller="FollowUps" asp-action="Index" asp-route-filter="all"><i class="bi bi-telephone"></i><span>فالواپ‌ها</span></a>
+            <button type="button" class="center-action" data-bs-toggle="modal" data-bs-target="#quickCreateModal"><i class="bi bi-plus-lg"></i></button>
+            <a asp-controller="FollowUps" asp-action="Index" asp-route-filter="mytoday"><i class="bi bi-telephone-inbound"></i><span>امروز</span></a>
+            <a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل</span></a>
+        }
+        else if (isHomeCareOnlyUser)
+        {
+            <a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i><span>داشبورد</span></a>
+            <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="mine"><i class="bi bi-house-heart"></i><span>هوم‌کر من</span></a>
+            <button type="button" class="center-action" data-bs-toggle="modal" data-bs-target="#quickCreateModal"><i class="bi bi-plus-lg"></i></button>
+            <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="mine"><i class="bi bi-clipboard2-heart"></i><span>گزارش‌ها</span></a>
+            <a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل</span></a>
+        }
+        else if (isHospitalAssistantOnlyUser)
+        {
+            <a asp-controller="HospitalVisitStatistics" asp-action="Index" class="assistant-nav-dashboard"><i class="bi bi-bar-chart-line"></i><span>داشبورد آمار</span></a>
+            <a asp-controller="HospitalVisitStatistics" asp-action="Index" asp-fragment="todayRegistrationStatus" class="assistant-nav-history"><i class="bi bi-clock-history"></i><span>تاریخچه</span></a>
+            <a asp-controller="HospitalVisitStatistics" asp-action="Create" class="center-action assistant-nav-create" aria-label="ثبت آمار امروز" title="ثبت آمار امروز"><i class="bi bi-plus-lg"></i><span>ثبت امروز</span></a>
+            <a asp-controller="HospitalVisitStatistics" asp-action="Index" asp-fragment="todayRegistrationStatus" class="assistant-nav-status"><i class="bi bi-hospital"></i><span>وضعیت امروز</span></a>
+            <a asp-controller="Account" asp-action="Profile" class="assistant-nav-profile"><i class="bi bi-person-circle"></i><span>پروفایل</span></a>
+        }
+        else if (isFinanceOnlyUser)
+        {
+            <a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i><span>داشبورد</span></a>
+            <a asp-controller="Referrers" asp-action="Index"><i class="bi bi-person-heart"></i><span>معرف‌ها</span></a>
+            <button type="button" class="center-action" data-bs-toggle="modal" data-bs-target="#quickCreateModal"><i class="bi bi-plus-lg"></i></button>
+            <a asp-controller="ReferrerPayments" asp-action="Index"><i class="bi bi-bank"></i><span>پرداخت‌ها</span></a>
+            <a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i><span>پروفایل</span></a>
+        }
+        else
+        {
+            <a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i><span>داشبورد</span></a>
+            <a asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i><span>بیماران</span></a>
+            <button type="button" class="center-action" data-bs-toggle="modal" data-bs-target="#quickCreateModal"><i class="bi bi-plus-lg"></i></button>
+            <a asp-controller="PatientReferrals" asp-action="Index"><i class="bi bi-signpost-split"></i><span>مسیر درمان</span></a>
+            <a asp-controller="FollowUps" asp-action="Index" asp-route-filter="mine"><i class="bi bi-telephone"></i><span>فالواپ</span></a>
+        }
+    </nav>
+
+    <div class="mobile-drawer mobile-full-menu" tabindex="-1" id="mobileFullMenu" hidden aria-hidden="true" aria-labelledby="mobileFullMenuLabel">
+        <div class="offcanvas-header">
+            <div class="d-flex align-items-center gap-2"><img src="~/images/nikan-logo.png" class="mobile-menu-logo" alt="لوگو" /><div><b id="mobileFullMenuLabel">@(isPartnerHomeCarePortal ? "داده‌پردازان ایساتیس" : "راهبری درمان")</b><small>@(isPartnerHomeCarePortal ? "سامانه مراقبت در منزل" : "نیکان سلامت ایساتیس")</small></div></div>
+            <button type="button" class="btn-close btn-close-white mobile-close-btn" id="mobileMenuCloseBtn" aria-label="بستن"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div class="mobile-menu-accordion" id="mobileMenuAccordion"><div class="mobile-menu-group"><div class="mobile-group-links"><a asp-controller="Meetings" asp-action="Index"><i class="bi bi-calendar-event"></i> جلسات من</a></div></div>
+                @if (!isLimitedServiceUser && !isHospitalAssistantOnlyUser)
+                {
+                    <div class="mobile-menu-group">
+                        <button class="mobile-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mobileDashboardMenu" aria-expanded="true"><span><i class="bi bi-grid"></i> داشبورد</span><i class="bi bi-chevron-down"></i></button>
+                        <div class="collapse show" id="mobileDashboardMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i> داشبورد اصلی</a>@if (!isRestrictedOperationalUser) { <a asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i> اعلان‌ها و هشدارها</a> }</div></div>
+                    </div>
+                }
+
+                @if (isLimitedServiceUser)
+                {
+                    <div class="mobile-menu-group">
+                        <button class="mobile-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mobileMyWorkMenu" aria-expanded="true"><span><i class="bi bi-briefcase"></i> کارهای من</span><i class="bi bi-chevron-down"></i></button>
+                        <div class="collapse show" id="mobileMyWorkMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="PatientReferrals" asp-action="MyWork"><i class="bi bi-list-task"></i> کارهای من</a><a asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i> مدیریت بیماران</a><a asp-controller="Patients" asp-action="Create"><i class="bi bi-person-plus"></i> بیمار جدید</a><a asp-controller="PatientServices" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i> گزارش خدمات من</a></div></div>
+                    </div>
+                }
+                else if (isFollowUpOnlyUser)
+                {
+                    <div class="mobile-menu-group"><button class="mobile-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mobileFollowUpOnlyMenu" aria-expanded="true"><span><i class="bi bi-telephone"></i> فالواپ</span><i class="bi bi-chevron-down"></i></button><div class="collapse show" id="mobileFollowUpOnlyMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="FollowUps" asp-action="Index" asp-route-filter="all"><i class="bi bi-telephone"></i> فالواپ‌ها</a><a asp-controller="PrescriptionRequests" asp-action="Index"><i class="bi bi-prescription2"></i> نسخه‌ها</a><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i> پروفایل من</a></div></div></div>
+                }
+                else if (isHomeCareOnlyUser)
+                {
+                    <div class="mobile-menu-group"><button class="mobile-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mobileHomeCareOnlyMenu" aria-expanded="true"><span><i class="bi bi-house-heart"></i> هوم‌کر</span><i class="bi bi-chevron-down"></i></button><div class="collapse show" id="mobileHomeCareOnlyMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="Home" asp-action="Index"><i class="bi bi-grid"></i> داشبورد</a>@if (isHomeCareNurse) { <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="mine"><i class="bi bi-people"></i> بیماران من</a><a asp-controller="HomeCareVisits" asp-action="MyReports"><i class="bi bi-journal-medical"></i> گزارش‌های من</a><a asp-controller="HomeCareVisits" asp-action="SelectPlan"><i class="bi bi-clipboard2-plus"></i> ثبت گزارش</a> } else { <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active"><i class="bi bi-house-heart"></i> بیماران شرکت</a><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="unassigned"><i class="bi bi-person-exclamation"></i> نیازمند تخصیص</a><a asp-controller="HomeCareNurses" asp-action="Index"><i class="bi bi-people"></i> مدیریت پرستاران</a> }<a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i> پروفایل من</a></div></div></div>
+                }
+                else if (isHospitalAssistantOnlyUser)
+                {
+                    <div class="mobile-menu-group"><button class="mobile-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mobileHospitalAssistantMenu" aria-expanded="true"><span><i class="bi bi-hospital"></i> آمار ویزیت بیمارستان</span><i class="bi bi-chevron-down"></i></button><div class="collapse show" id="mobileHospitalAssistantMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="HospitalVisitStatistics" asp-action="Index"><i class="bi bi-bar-chart-line"></i> داشبورد آمار ویزیت</a><a asp-controller="HospitalVisitStatistics" asp-action="Create"><i class="bi bi-clipboard2-plus"></i> ثبت آمار امروز</a><a asp-controller="HospitalVisitStatistics" asp-action="Index"><i class="bi bi-clock-history"></i> تاریخچه آمار</a><a asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i> پروفایل من</a></div></div></div>
+                }
+                else if (isFinanceOnlyUser)
+                {
+                    <div class="mobile-menu-group"><button class="mobile-group-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mobileFinanceOnlyMenu" aria-expanded="true"><span><i class="bi bi-wallet2"></i> مالی</span><i class="bi bi-chevron-down"></i></button><div class="collapse show" id="mobileFinanceOnlyMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="Referrers" asp-action="Index"><i class="bi bi-person-heart"></i> معرف‌ها</a><a asp-controller="ReferrerPayments" asp-action="Index"><i class="bi bi-bank"></i> پرداختی‌های معرف</a><a asp-controller="Reports" asp-action="Finance"><i class="bi bi-cash-coin"></i> گزارش مالی معرف‌ها</a></div></div></div>
+                }
+                else
+                {
+                    @if (canSeeCare)
+                    {
+                        <div class="mobile-menu-group">
+                            <button class="@(mobileToggleClass("patients"))" type="button" data-bs-toggle="collapse" data-bs-target="#mobilePatientsMenu" aria-expanded="@(expandedAttr("patients"))"><span><i class="bi bi-people"></i> بیماران</span><i class="bi bi-chevron-down"></i></button>
+                            <div class="@(panelClass("patients"))" id="mobilePatientsMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i> مدیریت بیماران</a>@if (isAdmin || isTreatmentManager || isCareCoordinator || isReception) { <a asp-controller="Patients" asp-action="Create"><i class="bi bi-person-plus"></i> ثبت بیمار جدید</a> }<a asp-controller="Reports" asp-action="Patients"><i class="bi bi-graph-up"></i> گزارش بیماران</a><a asp-controller="Reports" asp-action="Files"><i class="bi bi-file-earmark-medical"></i> مدارک پرونده</a></div></div>
+                        </div>
+                        <div class="mobile-menu-group">
+                            <button class="@(mobileToggleClass("admission"))" type="button" data-bs-toggle="collapse" data-bs-target="#mobileAdmissionMenu" aria-expanded="@(expandedAttr("admission"))"><span><i class="bi bi-hospital"></i> بستری و پذیرش</span><i class="bi bi-chevron-down"></i></button>
+                            <div class="@(panelClass("admission"))" id="mobileAdmissionMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links">@if (isAdmin || isTreatmentManager || isCareCoordinator || isReception) { <a asp-controller="PatientHospitalizations" asp-action="Create"><i class="bi bi-plus-square"></i> ثبت بستری</a> }<a asp-controller="PatientHospitalizations" asp-action="Index"><i class="bi bi-hospital"></i> مدیریت بستری‌ها</a><a asp-controller="PatientHospitalizations" asp-action="Report"><i class="bi bi-bar-chart-line"></i> گزارش و آمار بستری</a></div></div>
+                        </div>
+                        <div class="mobile-menu-group">
+                            <button class="@(mobileToggleClass("navigation"))" type="button" data-bs-toggle="collapse" data-bs-target="#mobileNavigationMenu" aria-expanded="@(expandedAttr("navigation"))"><span><i class="bi bi-signpost-split"></i> راهبری درمان</span><i class="bi bi-chevron-down"></i></button>
+                            <div class="@(panelClass("navigation"))" id="mobileNavigationMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="PatientReferrals" asp-action="Index"><i class="bi bi-signpost-split"></i> مسیرها و ارجاعات</a><a asp-controller="PatientReferrals" asp-action="Index" asp-route-filter="mine"><i class="bi bi-inboxes"></i> ارجاعات من</a>@if (canSeeServices) { <a asp-controller="PatientServices" asp-action="Index"><i class="bi bi-heart-pulse"></i> خدمات درمانی</a>@if (isAdmin || isTreatmentManager || isCareCoordinator || isReception) { <a asp-controller="PatientLabTests" asp-action="Index"><i class="bi bi-activity"></i> آزمایشات</a> } }@if (canSeeCare) { <a asp-controller="PrescriptionRequests" asp-action="Index"><i class="bi bi-prescription2"></i> نسخه‌ها</a> }@if (canSeeHomeCare) { <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active"><i class="bi bi-house-heart"></i> هوم‌کر</a> }</div></div>
+                        </div>
+                        <div class="mobile-menu-group">
+                            <button class="@(mobileToggleClass("followup"))" type="button" data-bs-toggle="collapse" data-bs-target="#mobileFollowUpMenu" aria-expanded="@(expandedAttr("followup"))"><span><i class="bi bi-telephone"></i> فالواپ</span><i class="bi bi-chevron-down"></i></button>
+                            <div class="@(panelClass("followup"))" id="mobileFollowUpMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="FollowUps" asp-action="Index" asp-route-filter="mine"><i class="bi bi-telephone"></i> فالواپ‌های من</a><a asp-controller="FollowUps" asp-action="Index" asp-route-filter="overdue"><i class="bi bi-exclamation-triangle"></i> فالواپ‌های عقب‌افتاده</a>@if (isAdmin || isTreatmentManager || isCareCoordinator || isReception) { <a asp-controller="FollowUps" asp-action="Create"><i class="bi bi-telephone-plus"></i> ثبت فالواپ</a> }<a asp-controller="Reports" asp-action="FollowUps"><i class="bi bi-bar-chart-line"></i> گزارش فالواپ</a></div></div>
+                        </div>
+                    }
+@if (canSeeFinance)
+                    {
+                        <div class="mobile-menu-group">
+                            <button class="@(mobileToggleClass("finance"))" type="button" data-bs-toggle="collapse" data-bs-target="#mobileFinanceMenu" aria-expanded="@(expandedAttr("finance"))"><span><i class="bi bi-wallet2"></i> مالی و معرف‌ها</span><i class="bi bi-chevron-down"></i></button>
+                            <div class="@(panelClass("finance"))" id="mobileFinanceMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="Referrers" asp-action="Index"><i class="bi bi-person-heart"></i> معرف‌ها</a><a asp-controller="ReferrerPayments" asp-action="Index"><i class="bi bi-bank"></i> پرداختی معرف</a><a asp-controller="Reports" asp-action="Finance"><i class="bi bi-cash-coin"></i> گزارش مالی</a></div></div>
+                        </div>
+                    }
+                    @if (canSeeReports)
+                    {
+                        <div class="mobile-menu-group">
+                            <button class="@(mobileToggleClass("reports"))" type="button" data-bs-toggle="collapse" data-bs-target="#mobileReportsMenu" aria-expanded="@(expandedAttr("reports"))"><span><i class="bi bi-bar-chart-line"></i> گزارشات</span><i class="bi bi-chevron-down"></i></button>
+                            <div class="@(panelClass("reports"))" id="mobileReportsMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links">@if (canSeeCare) { <a asp-controller="Reports" asp-action="Patients"><i class="bi bi-people"></i> گزارش بیماران</a><a asp-controller="PatientHospitalizations" asp-action="Report"><i class="bi bi-hospital"></i> گزارش و آمار بستری</a>@if (isAdmin || isTreatmentManager) { <a asp-controller="HospitalVisitStatistics" asp-action="Index" asp-fragment="history"><i class="bi bi-bar-chart-steps"></i> تاریخچه آمار ویزیت بیمارستان‌ها</a> }<a asp-controller="Reports" asp-action="Services"><i class="bi bi-clipboard2-pulse"></i> گزارش خدمات</a><a asp-controller="Reports" asp-action="FollowUps"><i class="bi bi-telephone"></i> گزارش فالواپ</a><a asp-controller="PrescriptionRequests" asp-action="Report"><i class="bi bi-prescription2"></i> گزارش نسخه‌ها</a><a asp-controller="Reports" asp-action="Referrals"><i class="bi bi-signpost-split"></i> گزارش ارجاعات</a><a asp-controller="Reports" asp-action="HomeCare"><i class="bi bi-house-heart"></i> گزارش هوم‌کر</a><a asp-controller="Reports" asp-action="Files"><i class="bi bi-file-earmark-medical"></i> گزارش مدارک</a> }@if (canSeeFinance) { <a asp-controller="Reports" asp-action="Finance"><i class="bi bi-cash-coin"></i> گزارش مالی</a> }</div></div>
+                        </div>
+                    }
+                    @if (canSeeManagement)
+                    {
+                        <div class="mobile-menu-group">
+                            <button class="@(mobileToggleClass("manage"))" type="button" data-bs-toggle="collapse" data-bs-target="#mobileManageMenu" aria-expanded="@(expandedAttr("manage"))"><span><i class="bi bi-gear"></i> مدیریت سیستم</span><i class="bi bi-chevron-down"></i></button>
+                            <div class="@(panelClass("manage"))" id="mobileManageMenu" data-bs-parent="#mobileMenuAccordion"><div class="mobile-group-links"><a asp-controller="Users" asp-action="Index"><i class="bi bi-person-gear"></i> کاربران و نقش‌ها</a><a asp-controller="Doctors" asp-action="Index"><i class="bi bi-person-badge"></i> پزشکان</a><a asp-controller="Hospitals" asp-action="Index"><i class="bi bi-building"></i> بیمارستان‌ها و بخش‌ها</a><a asp-controller="Services" asp-action="Index"><i class="bi bi-list-check"></i> خدمات قابل ارائه</a><a asp-controller="SettingOptions" asp-action="Index"><i class="bi bi-sliders"></i> مقادیر پایه</a><a asp-controller="ActivityLogs" asp-action="Index"><i class="bi bi-shield-check"></i> تاریخچه فعالیت کاربران</a><a asp-controller="SmsSettings" asp-action="Index"><i class="bi bi-chat-dots"></i> تنظیمات پیامک</a><a asp-controller="SmsLogs" asp-action="Index"><i class="bi bi-list-check"></i> گزارش پیامک‌ها</a></div></div>
+                        </div>
+                    }
+                }
+            </div>
+
+            <div class="mobile-menu-account-box">
+                <a asp-controller="Account" asp-action="Profile" class="mobile-profile-link">
+                    <img src="@(User.FindFirst("ProfileImagePath")?.Value ?? "/images/default-avatar.svg")" alt="پروفایل" />
+                    <span>
+                        <strong>@User.Identity?.Name</strong>
+                        <small>@(User.FindFirst("RoleDisplay")?.Value ?? User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</small>
+                    </span>
+                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="mobile-logout-form">
+                    <button type="submit" class="mobile-menu-logout-main"><i class="bi bi-box-arrow-right"></i> خروج از حساب</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-menu-backdrop-custom" id="mobileMenuBackdrop" hidden aria-hidden="true"></div>
+
+    <div class="modal fade" id="quickCreateModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content quick-create-modal"><div class="modal-header border-0"><h6 class="modal-title">ثبت سریع</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body quick-create-grid">
+            @if (isLimitedServiceUser)
+            {
+                <a asp-controller="PatientReferrals" asp-action="MyWork"><i class="bi bi-list-task"></i><span>کارهای من</span></a>
+                <a asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i><span>بیماران</span></a>
+                <a asp-controller="Patients" asp-action="Create"><i class="bi bi-person-plus"></i><span>بیمار جدید</span></a>
+                <a asp-controller="PatientServices" asp-action="Create"><i class="bi bi-clipboard2-plus"></i><span>ثبت خدمت</span></a>
+                <a asp-controller="PatientServices" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i><span>گزارش خدمات من</span></a>
+            }
+            else if (isFollowUpOnlyUser)
+            {
+                <a asp-controller="FollowUps" asp-action="Index" asp-route-filter="all"><i class="bi bi-telephone"></i><span>فالواپ‌ها</span></a>
+                <a asp-controller="FollowUps" asp-action="Create"><i class="bi bi-telephone-plus"></i><span>ثبت فالواپ</span></a>
+                <a asp-controller="FollowUps" asp-action="Index" asp-route-filter="mytoday"><i class="bi bi-telephone-inbound"></i><span>امروز من</span></a>
+            }
+            else if (isHomeCareOnlyUser)
+            {
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="mine"><i class="bi bi-house-heart"></i><span>هوم‌کرهای من</span></a>
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="mine"><i class="bi bi-clipboard2-heart"></i><span>گزارش هوم‌کر</span></a>
+            }
+            else if (isFinanceOnlyUser)
+            {
+                <a asp-controller="Referrers" asp-action="Index"><i class="bi bi-person-heart"></i><span>معرف‌ها</span></a>
+                <a asp-controller="ReferrerPayments" asp-action="Index"><i class="bi bi-bank"></i><span>پرداخت‌ها</span></a>
+            }
+            else
+            {
+                <a asp-controller="Patients" asp-action="Create"><i class="bi bi-person-plus"></i><span>بیمار جدید</span></a>
+                <a asp-controller="PatientReferrals" asp-action="Create"><i class="bi bi-signpost-split"></i><span>مسیر درمان</span></a>
+                <a asp-controller="FollowUps" asp-action="Create"><i class="bi bi-telephone-plus"></i><span>فالواپ</span></a>
+                <a asp-controller="HomeCarePlans" asp-action="Create"><i class="bi bi-house-heart"></i><span>هوم‌کر</span></a>
+                <a asp-controller="PatientServices" asp-action="Create"><i class="bi bi-clipboard2-plus"></i><span>خدمت</span></a>
+            }
+        </div></div></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/pwa-install.js" asp-append-version="true"></script>
+    <script src="~/js/speech-to-text.js" asp-append-version="true"></script>
+    <script src="~/js/persian-date-input.js" asp-append-version="true"></script>
+    <script src="~/js/searchable-select.js" asp-append-version="true"></script>
+
+    <script>
+        // فقط لینک همان صفحه را فعال می‌کند؛ باز/بسته بودن گروه‌ها سمت سرور تعیین می‌شود تا بعد از رفرش هم حفظ شود.
+        (function () {
+            function onReady(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+            function norm(href) {
+                try { var u = new URL(href, window.location.origin); return (u.pathname || '/').replace(/\/+$/, '').toLowerCase() + (u.search || ''); }
+                catch(e) { return ''; }
+            }
+            onReady(function () {
+                var current = norm(window.location.href);
+                document.querySelectorAll('#desktopMainMenu a[href], #mobileMenuAccordion a[href]').forEach(function (a) {
+                    if (norm(a.href) === current) {
+                        a.classList.add('active-menu-link');
+                        a.setAttribute('aria-current', 'page');
+                    }
+                });
+            });
+        })();
+    </script>
+
+    <script>
+        // Nuclear mobile menu fix: drawer is hidden in HTML by default and is controlled inline so PWA/Safari cannot keep it open from cached JS.
+        (function () {
+            function onReady(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+            onReady(function () {
+                var menu = document.getElementById('mobileFullMenu');
+                var backdrop = document.getElementById('mobileMenuBackdrop');
+                var openBtn = document.getElementById('mobileMenuOpenBtn');
+                var closeBtn = document.getElementById('mobileMenuCloseBtn');
+                var bottomNav = document.getElementById('mobileBottomNav');
+                if (!menu || !backdrop || !openBtn) return;
+
+                function setClosed(immediate) {
+                    menu.classList.remove('open', 'show', 'showing', 'hiding');
+                    backdrop.classList.remove('show');
+                    document.body.classList.remove('mobile-menu-open', 'offcanvas-open', 'modal-open');
+                    document.documentElement.classList.remove('mobile-menu-open');
+                    openBtn.setAttribute('aria-expanded', 'false');
+                    menu.setAttribute('aria-hidden', 'true');
+                    backdrop.setAttribute('aria-hidden', 'true');
+                    if (bottomNav) bottomNav.classList.remove('nav-hidden-by-menu');
+                    document.querySelectorAll('.offcanvas-backdrop').forEach(function (x) { x.remove(); });
+
+                    var hide = function () {
+                        if (!menu.classList.contains('open')) {
+                            menu.hidden = true;
+                            backdrop.hidden = true;
+                        }
+                    };
+                    if (immediate) hide(); else setTimeout(hide, 260);
+                }
+
+                function setOpen(e) {
+                    if (e) { e.preventDefault(); e.stopPropagation(); }
+                    menu.hidden = false;
+                    backdrop.hidden = false;
+                    // force reflow so transition starts from closed state
+                    void menu.offsetWidth;
+                    menu.classList.add('open');
+                    backdrop.classList.add('show');
+                    document.body.classList.add('mobile-menu-open');
+                    document.documentElement.classList.add('mobile-menu-open');
+                    openBtn.setAttribute('aria-expanded', 'true');
+                    menu.setAttribute('aria-hidden', 'false');
+                    backdrop.setAttribute('aria-hidden', 'false');
+                    if (bottomNav) bottomNav.classList.add('nav-hidden-by-menu');
+                }
+
+                openBtn.onclick = setOpen;
+                if (closeBtn) closeBtn.onclick = function (e) { if (e) e.preventDefault(); setClosed(false); };
+                backdrop.onclick = function () { setClosed(false); };
+                menu.querySelectorAll('a, button.mobile-menu-logout').forEach(function (el) {
+                    el.addEventListener('click', function () { setTimeout(function () { setClosed(false); }, 30); });
+                });
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setClosed(false); });
+                window.addEventListener('pageshow', function () { setClosed(true); });
+                setClosed(true);
+            });
+        })();
+    </script>
+
+    <script>
+        // RC43.1: مرجع ساعت، زمان سرور است. کلاینت فقط بین همگام‌سازی‌ها شمارنده را جلو می‌برد.
+        (function () {
+            var serverUtcMilliseconds = null;
+            var synchronizedAtPerformance = null;
+            var syncInProgress = false;
+            var syncIntervalMilliseconds = 5 * 60 * 1000;
+
+            function toPersianDigits(value) {
+                return String(value).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[Number(d)]; });
+            }
+
+            function renderFromUtcMilliseconds(utcMilliseconds) {
+                var timeEl = document.getElementById('globalClockTime');
+                var dateEl = document.getElementById('globalClockDate');
+                if (!timeEl || !dateEl || utcMilliseconds === null) return;
+
+                var serverNow = new Date(utcMilliseconds);
+                var timeText = new Intl.DateTimeFormat('fa-IR', {
+                    timeZone: 'Asia/Tehran',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                }).format(serverNow);
+
+                var dateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+                    timeZone: 'Asia/Tehran',
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                var dateParts = dateFormatter.formatToParts(serverNow);
+                var dateValues = {};
+                dateParts.forEach(function (part) {
+                    if (part.type !== 'literal') dateValues[part.type] = toPersianDigits(part.value);
+                });
+
+                timeEl.textContent = toPersianDigits(timeText);
+                // اجزای تاریخ جداگانه رندر می‌شوند تا الگوریتم Bidi مرورگر
+                // ترتیب «روز، ماه، سال» را در محیط RTL جابه‌جا نکند.
+                dateEl.innerHTML =
+                    '<span class="global-clock-weekday">' + (dateValues.weekday || '') + '</span>' +
+                    '<span class="global-clock-date-parts" dir="rtl">' +
+                        '<bdi class="global-clock-day">' + (dateValues.day || '') + '</bdi>' +
+                        '<bdi class="global-clock-month">' + (dateValues.month || '') + '</bdi>' +
+                        '<bdi class="global-clock-year">' + (dateValues.year || '') + '</bdi>' +
+                    '</span>';
+                document.documentElement.style.setProperty('--nikan-current-time', '"' + timeEl.textContent + '"');
+            }
+
+            function renderTick() {
+                if (serverUtcMilliseconds === null || synchronizedAtPerformance === null) return;
+                var elapsed = performance.now() - synchronizedAtPerformance;
+                renderFromUtcMilliseconds(serverUtcMilliseconds + elapsed);
+            }
+
+            async function synchronizeWithServer() {
+                if (syncInProgress) return;
+                syncInProgress = true;
+                var requestStartedAt = performance.now();
+
+                try {
+                    var response = await fetch('/api/system/time?t=' + Date.now(), {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: { 'Accept': 'application/json' }
+                    });
+
+                    if (!response.ok) throw new Error('System time request failed: ' + response.status);
+                    var payload = await response.json();
+                    var requestFinishedAt = performance.now();
+                    var halfRoundTrip = (requestFinishedAt - requestStartedAt) / 2;
+
+                    serverUtcMilliseconds = Number(payload.unixTimeMilliseconds) + halfRoundTrip;
+                    synchronizedAtPerformance = requestFinishedAt;
+                    renderTick();
+                } catch (error) {
+                    console.warn('امکان همگام‌سازی ساعت با سرور وجود نداشت.', error);
+                } finally {
+                    syncInProgress = false;
+                }
+            }
+
+            function initializeServerClock() {
+                synchronizeWithServer();
+                window.setInterval(renderTick, 1000);
+                window.setInterval(synchronizeWithServer, syncIntervalMilliseconds);
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden) synchronizeWithServer();
+                });
+                window.addEventListener('online', synchronizeWithServer);
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initializeServerClock);
+            } else {
+                initializeServerClock();
+            }
+        })();
+    </script>
+    <script src="~/js/phone-links.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/table-sort.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

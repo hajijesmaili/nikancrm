@@ -1,0 +1,8 @@
+@model PagedResult<PatientLabTest>
+@{ ViewData["Title"] = "آزمایشات بیمار"; var patient = ViewBag.Patient as Patient; }
+<div class="page-header"><div><h4>آزمایشات بیمار</h4><p>@(patient?.FullName ?? "همه بیماران")</p></div>@if(patient != null){<a asp-action="Create" asp-route-patientId="@patient.Id" class="btn btn-main">+ آزمایش جدید</a>}</div>
+<div class="panel table-responsive-mobile"><table class="table"><thead><tr><th>بیمار</th><th>آزمایش</th><th>تاریخ</th><th>مقدار</th><th>واحد</th><th></th></tr></thead><tbody>
+@foreach(var item in Model.Items){<tr><td>@item.Patient?.FullName</td><td>@item.TestName</td><td>@item.TestDate.ToPersianDateTime()</td><td>@PersianDateHelper.ToPersianDigits(item.Value)</td><td>@item.Unit</td><td><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a></td></tr>}
+</tbody></table></div>
+
+@await Html.PartialAsync("_Paging", Model)

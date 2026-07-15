@@ -1,0 +1,26 @@
+@model PagedResult<PatientServiceRecord>
+@using System
+@functions {
+    string GetServiceStatusCss(string? status)
+    {
+        status = string.IsNullOrWhiteSpace(status) ? "در انتظار انجام" : status.Trim();
+        return status switch
+        {
+            "انجام شده" or "انجام شد" => "status-done",
+            "در حال انجام" => "status-progress",
+            "در انتظار انجام" => "status-scheduled",
+            "لغو شده" or "لغو شد" => "status-cancelled",
+            "نیازمند فالواپ" or "نیاز به فالواپ" => "status-needs-followup",
+            _ => "status-service-generic"
+        };
+    }
+}
+@{
+    ViewData["Title"] = "گزارش خدمات درمانی";
+    var byService = ViewBag.ByService as List<ReportCountItem> ?? new();
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "گزارش خدمات درمانی", Description = "گزارش خدمات انجام‌شده، در انتظار و خدمات هر کارشناس.", BackAction = "Index", BackText = "بازگشت به گزارشات" })
+<div class="panel mb-3"><form method="get" class="row g-3 align-items-end"><div class="col-md-3"><label class="form-label">نوع خدمت</label><select name="serviceId" class="form-select" asp-items="ViewBag.Services"><option value="">همه</option></select></div><div class="col-md-2"><label class="form-label">وضعیت</label><select name="status" class="form-select" asp-items="ViewBag.Statuses"><option value="">همه</option></select></div><div class="col-md-2"><label class="form-label">ثبت‌کننده</label><select name="createdBy" class="form-select" asp-items="ViewBag.Users"><option value="">همه</option></select></div><div class="col-md-2"><label class="form-label">از تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="fromDate" value="@(((DateTime?)ViewBag.FromDate).HasValue ? ((DateTime?)ViewBag.FromDate).Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" /><input type="hidden" name="fromDate" id="fromDate" value="@(((DateTime?)ViewBag.FromDate).ToIsoDate())" /></div><div class="col-md-2"><label class="form-label">تا تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="toDate" value="@(((DateTime?)ViewBag.ToDate).HasValue ? ((DateTime?)ViewBag.ToDate).Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" /><input type="hidden" name="toDate" id="toDate" value="@(((DateTime?)ViewBag.ToDate).ToIsoDate())" /></div><div class="col-md-1 d-flex gap-2"><button class="btn btn-main flex-fill">جستجو</button></div></form></div>
+<div class="row g-3"><div class="col-lg-4"><div class="panel h-100"><div class="section-title mb-3">تفکیک خدمت</div>@await Html.PartialAsync("_ReportCountList", byService)</div></div><div class="col-lg-8"><div class="panel"><div class="section-title mb-3">لیست خدمات (@Model.TotalItems)</div><div class="table-responsive-mobile"><table class="table align-middle"><thead><tr><th>بیمار</th><th>خدمت</th><th>تاریخ</th><th>ارائه‌دهنده</th><th>محل خدمت</th><th>جلسه</th><th>وضعیت</th><th>ثبت‌کننده</th><th>عملیات</th></tr></thead><tbody>@foreach(var s in Model.Items){<tr><td>@s.Patient?.FullName</td><td>@s.MedicalService?.Title</td><td>@s.ServiceDate.ToPersianDateTime()</td><td>@(string.IsNullOrWhiteSpace(s.ServiceProviderName) ? "-" : s.ServiceProviderName)</td><td>@(string.IsNullOrWhiteSpace(s.ServiceLocation) ? "-" : (s.ServiceLocation == "سایر" && !string.IsNullOrWhiteSpace(s.ServiceLocationOther) ? $"{s.ServiceLocation} - {s.ServiceLocationOther}" : s.ServiceLocation))</td><td>@s.SessionDisplay</td><td><span class="status-badge @GetServiceStatusCss(s.Status)">@s.Status</span></td><td>@s.CreatedBy</td><td class="action-cell patient-actions-inline"><a asp-controller="Patients" asp-action="Details" asp-route-id="@s.PatientId" class="patient-action-icon files" title="پرونده بیمار" data-bs-toggle="tooltip"><i class="bi bi-folder2-open"></i></a><a asp-controller="PatientServices" asp-action="Edit" asp-route-id="@s.Id" class="patient-action-icon service" title="ویرایش خدمت" data-bs-toggle="tooltip"><i class="bi bi-pencil-square"></i></a></td></tr>}</tbody></table></div></div></div></div>
+
+@await Html.PartialAsync("_Paging", Model)

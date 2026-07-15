@@ -1,0 +1,11 @@
+@model PatientLabTest
+@{ ViewData["Title"] = "حذف آزمایش"; }
+<div class="panel">
+    <h4>حذف آزمایش</h4>
+    <p>آیا از حذف آزمایش <b>@Model.TestName</b> برای بیمار <b>@Model.Patient?.FullName</b> مطمئن هستید؟</p>
+    <form asp-action="Delete" method="post">
+        <input asp-for="Id" type="hidden" />
+        <button class="btn btn-danger">حذف</button>
+        <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-light">انصراف</a>
+    </form>
+</div>

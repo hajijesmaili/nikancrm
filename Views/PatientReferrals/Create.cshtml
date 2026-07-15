@@ -1,0 +1,12 @@
+@model PatientReferral
+@{
+    ViewData["Title"] = "ثبت مسیر / ارجاع / مسیر درمان";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت مسیر / ارجاع / مسیر درمان", Description = "ارجاع بیمار به واحد، خدمت یا کاربر مسئول" })
+<div class="panel">
+    <form asp-action="Create" method="post">
+        <partial name="_Form" model="Model" />
+        <div class="mt-4 d-flex gap-2"><button type="submit" class="btn btn-main">ثبت مسیر / ارجاع</button><a asp-controller="Patients" asp-action="Index" class="btn-back btn btn-light">بازگشت</a></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

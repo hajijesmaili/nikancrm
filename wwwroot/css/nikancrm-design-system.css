@@ -1,0 +1,3241 @@
+/* NikanCRM Design System Foundation - v0.9.28
+   Shared, low-risk UI standards for tables, quick actions, buttons and badges.
+   No database changes. */
+
+:root {
+    --nk-radius-sm: 10px;
+    --nk-radius-md: 14px;
+    --nk-radius-lg: 18px;
+    --nk-row-min-height: 62px;
+    --nk-action-size: 30px;
+    --nk-action-gap: 6px;
+}
+
+/* Tables */
+.nk-table,
+.table {
+    --bs-table-bg: transparent;
+}
+
+.nk-table thead th,
+.table thead th {
+    font-weight: 900;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.nk-table tbody td,
+.table tbody td {
+    vertical-align: middle !important;
+}
+
+.nk-table tbody tr,
+.table tbody tr {
+    min-height: var(--nk-row-min-height);
+}
+
+.nk-table tbody tr:hover,
+.table tbody tr:hover {
+    background-color: rgba(0, 108, 91, .035);
+}
+
+/* Shared quick action layout */
+.nk-actions,
+.patient-icon-actions,
+.mobile-patient-icon-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--nk-action-gap);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.nk-action-icon,
+.patient-action-icon {
+    width: var(--nk-action-size);
+    height: var(--nk-action-size);
+    min-width: var(--nk-action-size);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    line-height: 1;
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+.nk-action-icon i,
+.patient-action-icon i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.nk-action-icon:hover,
+.patient-action-icon:hover {
+    transform: translateY(-1px);
+    text-decoration: none;
+}
+
+.nk-action-cell,
+.action-cell,
+.patient-action-cell {
+    vertical-align: middle !important;
+}
+
+.patient-action-cell {
+    text-align: center;
+}
+
+/* Compact icon-only missing-data indicators */
+.patient-missing-badges,
+.nk-missing-badges {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    vertical-align: middle;
+}
+
+.missing-icon,
+.nk-missing-icon {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    font-size: .82rem;
+    line-height: 1;
+}
+
+.missing-icon:hover,
+.nk-missing-icon:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+}
+
+/* Buttons */
+.nk-btn,
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.btn-sm.nk-btn,
+.btn-sm {
+    min-height: 30px;
+}
+
+/* Status badges */
+.nk-badge,
+.badge-status,
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border-radius: 999px;
+    min-height: 26px;
+    padding: 4px 10px;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+/* Forms */
+.nk-form .form-control,
+.nk-form .form-select,
+.form-control,
+.form-select {
+    min-height: 44px;
+}
+
+/* Cards */
+.nk-card,
+.panel,
+.stat-card,
+.mobile-card {
+    border-color: var(--border);
+}
+
+@media (max-width: 991.98px) {
+    .patient-action-cell {
+        width: auto !important;
+        min-width: 0 !important;
+    }
+    .patient-icon-actions,
+    .mobile-patient-icon-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
+/* =========================================================
+   NikanCRM Design System v1.1 - View CSS Migration
+   Rule: Razor views must not contain <style> blocks or inline style attributes.
+   ========================================================= */
+
+/* Migrated from Views/Patients/Details.cshtml */
+
+.primary-contact-tile{background:linear-gradient(135deg,#fff7e6,#fff);border:1px solid #ffe0a6;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.primary-contact-tile span{font-size:.82rem;color:#9a6700;font-weight:800}.primary-contact-tile strong{font-size:1rem}.primary-contact-tile a{text-decoration:none;font-weight:800;color:#0f766e}.patient-contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.patient-contact-card{border:1px solid #e9edf5;border-radius:20px;padding:14px;background:#fff;box-shadow:0 8px 20px rgba(15,23,42,.04);transition:.18s ease}.patient-contact-card:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(15,23,42,.07)}.patient-contact-card.primary{border-color:#ffd166;background:linear-gradient(135deg,#fffaf0,#fff)}.patient-contact-card.inactive{opacity:.68;background:#f8fafc}.contact-main{display:flex;gap:12px}.contact-avatar{width:42px;height:42px;border-radius:14px;background:rgba(15,118,110,.10);color:#075f51;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex:0 0 auto}.contact-phone{text-decoration:none;font-weight:800;color:#0f172a}.contact-priority{display:inline-flex;margin-inline-start:6px;color:#64748b;font-weight:700}.contact-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.contact-actions form{display:inline-flex}.contact-actions .btn{border-radius:999px;font-weight:800}
+@media(max-width:575.98px){.patient-contact-grid{grid-template-columns:1fr}.contact-actions .btn{width:100%;justify-content:center}.contact-actions form{flex:1 1 100%}.contact-actions a{flex:1 1 100%;}}
+
+
+/* Migrated from Views/Patients/Index.cshtml */
+
+.patient-missing-badges {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        vertical-align: middle;
+    }
+    .missing-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fef2f2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+        font-size: .82rem;
+        line-height: 1;
+    }
+    .missing-icon:hover {
+        background: #fee2e2;
+        border-color: #fca5a5;
+    }
+
+    /* v0.9.27 - Patient list quick actions alignment */
+    .patient-table th,
+    .patient-table td {
+        vertical-align: middle;
+    }
+
+    .patient-table th:last-child,
+    .patient-table td.patient-action-cell {
+        text-align: center;
+    }
+
+    .patient-action-cell {
+        width: 410px;
+        min-width: 410px;
+        display: table-cell !important;
+        vertical-align: middle !important;
+        text-align: center;
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+    }
+
+
+    .patient-table td.action-cell.patient-action-cell {
+        display: table-cell !important;
+        vertical-align: middle !important;
+    }
+
+    .patient-icon-actions {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 36px;
+        margin: 0 auto;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .patient-action-icon {
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+    }
+
+    .patient-action-icon i {
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .patient-table tbody tr {
+        min-height: 64px;
+    }
+
+    @media (max-width: 991.98px) {
+        .patient-action-cell {
+            width: auto;
+            min-width: 0;
+        }
+        .patient-icon-actions {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+        .mobile-patient-icon-actions {
+            justify-content: flex-start;
+        }
+    }
+
+
+/* Migrated from Views/Shared/_Paging.cshtml */
+
+.app-paging-panel {
+        margin: 1.5rem auto 1rem;
+        padding: .9rem 1rem;
+        border: 1px solid rgba(0, 128, 105, .14);
+        border-radius: 22px;
+        background: linear-gradient(135deg, rgba(255,255,255,.96), rgba(232,250,246,.92));
+        box-shadow: 0 14px 34px rgba(0, 88, 72, .08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    .app-paging-title {
+        color: var(--primary, #00796b);
+        font-weight: 800;
+        margin-bottom: .15rem;
+    }
+    .app-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: .35rem;
+    }
+    .app-pagination .page-item .page-link {
+        border: 1px solid rgba(0, 128, 105, .16);
+        border-radius: 14px;
+        min-width: 40px;
+        height: 40px;
+        padding: .45rem .7rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #00796b;
+        background: rgba(255,255,255,.9);
+        box-shadow: 0 6px 14px rgba(0, 94, 78, .06);
+        font-weight: 700;
+    }
+    .app-pagination .page-item.active .page-link {
+        background: #00796b;
+        border-color: #00796b;
+        color: #fff;
+        box-shadow: 0 10px 22px rgba(0, 121, 107, .22);
+    }
+    .app-pagination .page-item.disabled .page-link {
+        color: #9db8b2;
+        background: #f3faf8;
+        box-shadow: none;
+        pointer-events: none;
+    }
+    .app-pagination .page-nav-link { min-width: 66px !important; }
+    .app-pagination .page-dots {
+        min-width: 38px !important;
+        background: transparent !important;
+        border-color: transparent !important;
+    }
+    .app-page-size-box {
+        display: inline-flex;
+        align-items: center;
+        gap: .65rem;
+        padding: .45rem .55rem .45rem .8rem;
+        border: 1px solid rgba(0, 128, 105, .13);
+        border-radius: 18px;
+        background: rgba(255,255,255,.82);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
+        white-space: nowrap;
+    }
+    .app-page-size-label { color: #5f7671; font-size: .86rem; font-weight: 700; }
+    .app-page-size-buttons { display: inline-flex; align-items: center; gap: .3rem; }
+    .app-page-size-btn {
+        width: 38px;
+        height: 34px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(0, 128, 105, .14);
+        color: #00796b;
+        background: #fff;
+        font-weight: 800;
+        text-decoration: none;
+        transition: .15s ease;
+    }
+    .app-page-size-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(0, 88, 72, .1); }
+    .app-page-size-btn.active { background: #00796b; border-color: #00796b; color: #fff; }
+    @media (max-width: 768px) {
+        .app-paging-panel { justify-content: center; text-align: center; }
+        .app-page-size-box { width: 100%; justify-content: center; flex-wrap: wrap; }
+        .app-paging-info { width: 100%; }
+    }
+
+
+/* Migrated from Views/PatientHospitalizations/Index.cshtml */
+
+.hospitalization-filter-panel .form-label {
+        font-weight: 700;
+        color: #006b5d;
+    }
+    .sortable-header {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        color: #006b5d;
+        text-decoration: none;
+        font-weight: 800;
+        white-space: nowrap;
+        padding: .15rem .2rem;
+        border-radius: 10px;
+        transition: .15s ease;
+    }
+    .sortable-header:hover {
+        color: #004d43;
+        background: rgba(0, 128, 105, .08);
+    }
+    .sortable-header i {
+        font-size: .9rem;
+        opacity: .55;
+    }
+    .sortable-header.active {
+        color: #00806b;
+        background: rgba(0, 128, 105, .11);
+    }
+    .sortable-header.active i {
+        opacity: 1;
+    }
+
+
+/* Migrated from Views/SettingOptions/_Form.cshtml */
+
+.followup-status-behavior-card{border:1px solid rgba(0,128,108,.18);background:linear-gradient(180deg,#f7fffc,#fff);border-radius:18px;padding:16px;margin-top:6px}
+.behavior-check{display:flex;align-items:center;gap:10px;border:1px solid #dcefeb;border-radius:14px;padding:12px;background:#fff;min-height:54px;cursor:pointer;font-weight:700;color:#17443c}
+.behavior-check input{width:20px;height:20px;accent-color:#00856f}
+
+
+/* =========================================================
+   NikanCRM v0.9.30 - Patient Details Design System
+   ========================================================= */
+.patient-profile-hero{
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    padding:20px;
+    border:1px solid #e8eef7;
+    border-radius:24px;
+    background:linear-gradient(135deg,#ffffff 0%,#f8fbff 55%,#eef6ff 100%);
+    box-shadow:0 18px 45px rgba(15,23,42,.08);
+}
+.patient-profile-hero::before{
+    content:"";
+    position:absolute;
+    inset-inline-end:-80px;
+    top:-100px;
+    width:240px;
+    height:240px;
+    border-radius:999px;
+    background:rgba(14,165,233,.10);
+    pointer-events:none;
+}
+.patient-profile-main{
+    position:relative;
+    z-index:1;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    min-width:0;
+}
+.patient-avatar-xl{
+    width:72px;
+    height:72px;
+    border-radius:24px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    color:#075985;
+    background:linear-gradient(135deg,#e0f2fe,#ffffff);
+    border:1px solid #bae6fd;
+    box-shadow:0 12px 28px rgba(14,165,233,.16);
+    font-size:2rem;
+}
+.patient-profile-title{min-width:0;}
+.patient-profile-kicker{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    color:#64748b;
+    font-size:.86rem;
+    font-weight:800;
+    margin-bottom:6px;
+}
+.patient-profile-kicker > span:first-child{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+}
+.patient-profile-title h4{
+    margin:0;
+    color:#0f172a;
+    font-weight:900;
+    letter-spacing:-.02em;
+}
+.patient-profile-meta{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:8px 14px;
+    margin-top:10px;
+    color:#475569;
+    font-size:.9rem;
+}
+.patient-profile-meta span{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+}
+.patient-profile-badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:4px 10px;
+    border-radius:999px;
+    font-size:.75rem;
+    font-weight:900;
+    border:1px solid transparent;
+}
+.patient-profile-badge.active{background:#ecfdf5;color:#047857;border-color:#bbf7d0;}
+.patient-profile-badge.closed{background:#f8fafc;color:#475569;border-color:#e2e8f0;}
+.patient-profile-badge.ipd{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;}
+.patient-profile-actions{
+    position:relative;
+    z-index:1;
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+}
+.patient-overview-grid{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px;
+}
+.patient-overview-card{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    padding:15px;
+    border:1px solid #e9edf5;
+    border-radius:20px;
+    background:#fff;
+    box-shadow:0 10px 26px rgba(15,23,42,.05);
+    min-width:0;
+}
+.patient-overview-card.primary-contact{
+    background:linear-gradient(135deg,#fff7e6,#fff);
+    border-color:#ffe0a6;
+}
+.patient-overview-card .overview-label{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    color:#64748b;
+    font-size:.8rem;
+    font-weight:900;
+}
+.patient-overview-card strong{
+    color:#0f172a;
+    font-weight:900;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+.patient-overview-card small{
+    color:#64748b;
+    line-height:1.8;
+}
+.patient-overview-card a{
+    color:#0f766e;
+    font-weight:900;
+    text-decoration:none;
+}
+.patient-record-command-clean{
+    border-color:#e8eef7;
+    background:linear-gradient(180deg,#ffffff,#f8fafc);
+}
+.patient-record-command-head-simple{
+    padding-bottom:4px;
+    border-bottom:1px dashed #e2e8f0;
+    margin-bottom:14px;
+}
+.patient-sections-grid{
+    align-items:stretch;
+}
+.patient-section-card{
+    min-height:112px;
+}
+.patient-section-main span,
+.patient-section-quick span{
+    line-height:1.4;
+}
+@media(max-width:991.98px){
+    .patient-profile-hero{align-items:stretch;flex-direction:column;}
+    .patient-profile-actions{justify-content:flex-start;}
+    .patient-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:575.98px){
+    .patient-profile-hero{padding:16px;border-radius:22px;}
+    .patient-profile-main{align-items:flex-start;}
+    .patient-avatar-xl{width:56px;height:56px;border-radius:18px;font-size:1.55rem;}
+    .patient-profile-actions .btn{width:100%;justify-content:center;}
+    .patient-overview-grid{grid-template-columns:1fr;}
+}
+
+/* ==== v0.9.31 FollowUp Design System Sprint ==== */
+.followup-stat-card.neutral{
+    background:linear-gradient(135deg,#fff,#f8fafc);
+    border-color:#e2e8f0;
+}
+.followup-stat-card.neutral .stat-icon{
+    background:#f1f5f9;
+    color:#334155;
+}
+.followup-empty-state{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    min-height:180px;
+    padding:22px;
+    border:1px dashed #cbd5e1;
+    border-radius:22px;
+    background:linear-gradient(180deg,#ffffff,#f8fafc);
+    color:#64748b;
+    text-align:center;
+}
+.followup-empty-state i{
+    width:48px;
+    height:48px;
+    border-radius:18px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    background:#ecfdf5;
+    color:#0f766e;
+    font-size:22px;
+}
+.followup-empty-state strong{
+    color:#0f172a;
+    font-weight:950;
+}
+.followup-empty-state span{
+    font-size:.9rem;
+}
+.followup-result-mini-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    margin-right:6px;
+    padding:.24rem .5rem;
+    border-radius:999px;
+    background:#ecfdf5;
+    color:#047857;
+    border:1px solid #a7f3d0;
+    font-size:.72rem;
+    font-weight:900;
+    vertical-align:middle;
+    white-space:nowrap;
+}
+.followup-table td{
+    vertical-align:middle;
+}
+.followup-table .list-icon-actions,
+.followup-mobile-card .mobile-list-icon-actions{
+    justify-content:center;
+}
+.followup-mobile-list:empty{
+    display:none;
+}
+@media(max-width:575.98px){
+    .followup-stat-grid{gap:.65rem;}
+    .followup-stat-card small{font-size:.75rem;}
+    .followup-result-mini-badge{font-size:.68rem;}
+}
+
+/* =========================================================
+   NikanCRM v0.9.32 - Global table/action alignment
+   Goal: keep action headers, row data and quick-operation icons vertically and horizontally aligned across all modules.
+   ========================================================= */
+
+.table-responsive-mobile {
+    width: 100%;
+}
+
+.table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+.table thead th,
+.table tbody td,
+.nk-table thead th,
+.nk-table tbody td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    padding-inline: 12px;
+    vertical-align: middle !important;
+}
+
+.table thead th,
+.nk-table thead th {
+    text-align: start;
+}
+
+.table tbody td,
+.nk-table tbody td {
+    text-align: start;
+}
+
+.table tbody tr,
+.nk-table tbody tr {
+    min-height: 64px;
+}
+
+.action-cell,
+.list-action-cell,
+.patient-action-cell,
+.hospitalization-actions-cell,
+.table td:last-child:has(.patient-icon-actions),
+.table td:last-child:has(.hospitalization-actions),
+.table td:last-child:has(.list-icon-actions) {
+    width: 1%;
+    min-width: max-content;
+    white-space: nowrap;
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding-inline: 12px !important;
+}
+
+.hospitalization-actions-head,
+.table th:last-child:has(+ *),
+.table thead th:last-child {
+    white-space: nowrap;
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding-inline: 12px !important;
+}
+
+.patient-icon-actions,
+.list-icon-actions,
+.mobile-patient-icon-actions,
+.mobile-list-icon-actions,
+.hospitalization-actions,
+.mywork-quick-actions,
+.patient-actions-inline {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: nowrap;
+    gap: var(--nk-action-gap, 6px);
+    min-height: 36px;
+    margin: 0 auto;
+    line-height: 1;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.patient-action-icon,
+.nk-action-icon {
+    flex: 0 0 var(--nk-action-size, 30px);
+    width: var(--nk-action-size, 30px);
+    height: var(--nk-action-size, 30px);
+    min-width: var(--nk-action-size, 30px);
+    min-height: var(--nk-action-size, 30px);
+    margin: 0;
+    vertical-align: middle;
+}
+
+.patient-action-icon i,
+.nk-action-icon i {
+    line-height: 1;
+    vertical-align: middle;
+}
+
+/* Patient details internal tables must follow the same grid as list pages. */
+#hospitalizations .table th,
+#hospitalizations .table td,
+#services .table th,
+#services .table td,
+#followups .table th,
+#followups .table td,
+#referrals .table th,
+#referrals .table td,
+#payments .table th,
+#payments .table td {
+    vertical-align: middle !important;
+}
+
+#hospitalizations .hospitalization-actions-head,
+#hospitalizations .hospitalization-actions-cell {
+    width: 148px;
+    min-width: 148px;
+    max-width: 148px;
+    text-align: center !important;
+}
+
+#hospitalizations .hospitalization-actions {
+    width: 100%;
+}
+
+@media (max-width: 991.98px) {
+    .action-cell,
+    .list-action-cell,
+    .patient-action-cell,
+    .hospitalization-actions-cell {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    .patient-icon-actions,
+    .list-icon-actions,
+    .mobile-patient-icon-actions,
+    .mobile-list-icon-actions,
+    .hospitalization-actions,
+    .mywork-quick-actions,
+    .patient-actions-inline {
+        justify-content: flex-start !important;
+        flex-wrap: wrap;
+        margin: 0;
+    }
+}
+
+/* NikanCRM v0.9.33 - definitive table action alignment fix
+   Important: action-cell is a TD, so it must remain table-cell.
+   Older site.css had .action-cell{display:flex}, which breaks table row grid
+   in patient details internal tables such as hospitalization history. */
+td.action-cell,
+td.list-action-cell,
+td.patient-action-cell,
+td.hospitalization-actions-cell,
+td.service-actions-cell,
+td.followup-actions-cell,
+td.referral-actions-cell,
+td.payment-actions-cell,
+td.user-actions-cell,
+td.setting-actions-cell,
+td:last-child.action-cell,
+td:last-child.list-action-cell,
+td:last-child.hospitalization-actions-cell {
+    display: table-cell !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+}
+
+th.hospitalization-actions-head,
+th.action-cell,
+th.list-action-cell,
+th.patient-action-cell,
+th:last-child {
+    vertical-align: middle !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+/* Keep the flex layout only inside the table cell, not on the cell itself. */
+td.action-cell > .patient-icon-actions,
+td.action-cell > .list-icon-actions,
+td.action-cell > .hospitalization-actions,
+td.list-action-cell > .patient-icon-actions,
+td.list-action-cell > .list-icon-actions,
+td.hospitalization-actions-cell > .hospitalization-actions,
+td.patient-action-cell > .patient-icon-actions,
+.patient-actions-inline,
+.mywork-quick-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    gap: var(--nk-action-gap, 6px) !important;
+    min-height: 36px !important;
+    margin: 0 auto !important;
+    vertical-align: middle !important;
+    line-height: 1 !important;
+}
+
+/* Patient details tables: align all data rows and the operation column with the same baseline. */
+#hospitalizations .table,
+#services .table,
+#followups .table,
+#referrals .table,
+#payments .table {
+    border-collapse: collapse !important;
+}
+
+#hospitalizations .table th,
+#hospitalizations .table td,
+#services .table th,
+#services .table td,
+#followups .table th,
+#followups .table td,
+#referrals .table th,
+#referrals .table td,
+#payments .table th,
+#payments .table td {
+    vertical-align: middle !important;
+    padding-top: 13px !important;
+    padding-bottom: 13px !important;
+    border-bottom: 1px solid rgba(15, 118, 110, .10) !important;
+}
+
+#hospitalizations .hospitalization-actions-head,
+#hospitalizations .hospitalization-actions-cell {
+    width: 132px !important;
+    min-width: 132px !important;
+    max-width: 132px !important;
+    padding-inline: 10px !important;
+}
+
+#hospitalizations .hospitalization-actions {
+    width: 100% !important;
+}
+
+/* Prevent action icons from pushing row borders down or creating a separate visual baseline. */
+.patient-action-icon,
+.nk-action-icon,
+.action-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+/* NikanCRM v0.9.34 - shared UI partials foundation */
+.nikan-page-header {
+    align-items: center;
+    gap: 16px;
+}
+
+.nikan-page-header .btn {
+    white-space: nowrap;
+}
+
+.nikan-empty-state {
+    border: 1px dashed rgba(0, 121, 92, .22);
+    border-radius: 18px;
+    padding: 28px 20px;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(235, 250, 247, .75), rgba(255, 255, 255, .95));
+    color: #42616a;
+}
+
+.nikan-empty-state h5 {
+    margin: 10px 0 6px;
+    font-weight: 900;
+    color: var(--brand-green, #00795c);
+}
+
+.nikan-empty-state p {
+    margin: 0;
+    color: #6b7d87;
+}
+
+.nikan-empty-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 121, 92, .10);
+    color: var(--brand-green, #00795c);
+    font-size: 1.55rem;
+}
+
+@media (max-width: 768px) {
+    .nikan-page-header {
+        align-items: stretch;
+    }
+
+    .nikan-page-header .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* v0.9.36 - PageHeader standard actions */
+.page-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .65rem;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+    .page-header-actions {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .page-header-actions .btn {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+}
+
+/* v0.9.37 - Shared empty state harmonization */
+.empty-state,
+.nikan-empty-state {
+    background: var(--primary-soft-2);
+    border: 1px dashed #badbd2;
+    color: var(--muted);
+    border-radius: 20px;
+    padding: 22px;
+    text-align: center;
+}
+
+.nikan-empty-state .btn {
+    margin-top: 12px;
+}
+
+/* NikanCRM v0.9.45 - Patient details hospitalization table no horizontal scroll
+   On desktop, the hospitalization history inside patient details should fit the card width.
+   Mobile/tablet behavior keeps the responsive horizontal scroll when needed. */
+@media (min-width: 992px) {
+    #hospitalizations .table-responsive-mobile {
+        overflow-x: visible !important;
+    }
+
+    #hospitalizations .table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+    }
+
+    #hospitalizations .table th,
+    #hospitalizations .table td {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+
+    #hospitalizations .table th:nth-child(1),
+    #hospitalizations .table td:nth-child(1) { width: 18%; }
+
+    #hospitalizations .table th:nth-child(2),
+    #hospitalizations .table td:nth-child(2) { width: 9%; }
+
+    #hospitalizations .table th:nth-child(3),
+    #hospitalizations .table td:nth-child(3) { width: 22%; }
+
+    #hospitalizations .table th:nth-child(4),
+    #hospitalizations .table td:nth-child(4) { width: 13%; }
+
+    #hospitalizations .table th:nth-child(5),
+    #hospitalizations .table td:nth-child(5),
+    #hospitalizations .table th:nth-child(6),
+    #hospitalizations .table td:nth-child(6) { width: 10%; }
+
+    #hospitalizations .table th:nth-child(7),
+    #hospitalizations .table td:nth-child(7) { width: 8%; }
+
+    #hospitalizations .hospitalization-actions-head,
+    #hospitalizations .hospitalization-actions-cell {
+        width: 118px !important;
+        min-width: 118px !important;
+        max-width: 118px !important;
+    }
+}
+
+/* NikanCRM v1.0 RC7 - Prescription request foundation */
+.prescription-form-grid,
+.nikan-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.form-group-wide {
+    grid-column: 1 / -1;
+}
+
+.prescription-filter-card {
+    margin-bottom: 14px;
+}
+
+.nikan-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+}
+
+.nikan-filter-actions {
+    margin-top: 14px;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.prescription-details-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.nikan-detail-list {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 10px 12px;
+    margin: 0;
+}
+
+.nikan-detail-list dt {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.nikan-detail-list dd {
+    margin: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.prescription-sms-card {
+    grid-column: span 1;
+}
+
+@media (max-width: 992px) {
+    .nikan-filter-grid,
+    .prescription-form-grid,
+    .nikan-form-grid,
+    .prescription-details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group-wide,
+    .prescription-sms-card {
+        grid-column: auto;
+    }
+
+    .nikan-detail-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+.patient-section-card.theme-prescription .patient-section-main,
+.patient-section-card.theme-prescription .patient-section-quick {
+    --section-accent: #7c3aed;
+}
+.timeline-theme-prescription .patient-timeline-marker {
+    background: #f3e8ff;
+    color: #7c3aed;
+}
+
+/* NikanCRM v1.0 RC8 - Public prescription request */
+.public-prescription-body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f4fbf8 0%, #eef7ff 55%, #fffdf4 100%);
+}
+
+.public-prescription-shell {
+    min-height: 100vh;
+}
+
+.public-prescription-page {
+    width: min(1040px, calc(100% - 32px));
+    margin: 0 auto;
+    padding: 34px 0;
+}
+
+.public-prescription-hero {
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(22, 122, 85, 0.12);
+    border-radius: 28px;
+    padding: 28px;
+    box-shadow: 0 18px 55px rgba(15, 23, 42, 0.08);
+    margin-bottom: 18px;
+}
+
+.public-prescription-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.public-prescription-brand img {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid rgba(22, 122, 85, 0.12);
+    padding: 6px;
+}
+
+.public-prescription-brand strong {
+    display: block;
+    color: #0f5132;
+    font-size: 1.05rem;
+}
+
+.public-prescription-brand span,
+.public-prescription-hero p,
+.public-prescription-card-header p,
+.public-prescription-payment-box span,
+.public-prescription-muted {
+    color: #64748b;
+}
+
+.public-prescription-hero h1 {
+    font-size: clamp(1.55rem, 3vw, 2.25rem);
+    font-weight: 900;
+    color: #0f172a;
+    margin-bottom: 10px;
+}
+
+.public-prescription-trust-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.public-prescription-trust-row span,
+.public-prescription-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 999px;
+    padding: 8px 12px;
+    background: #ecfdf5;
+    color: #167a55;
+    font-weight: 700;
+    font-size: 0.88rem;
+}
+
+.public-prescription-card {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 28px;
+    padding: 28px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.09);
+}
+
+.public-prescription-card-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.public-prescription-card-header h2 {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #0f172a;
+    margin: 0 0 6px;
+}
+
+.public-prescription-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.public-prescription-grid-single {
+    grid-template-columns: 1fr;
+}
+
+.public-prescription-payment-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin: 20px 0;
+    padding: 16px;
+    border-radius: 20px;
+    background: #f8fafc;
+    border: 1px dashed rgba(22, 122, 85, 0.25);
+}
+
+.public-prescription-payment-box strong,
+.public-prescription-payment-box span {
+    display: block;
+}
+
+.public-prescription-amount {
+    white-space: nowrap;
+    font-weight: 900;
+    color: #167a55;
+    background: #ecfdf5;
+    border-radius: 16px;
+    padding: 10px 14px;
+}
+
+.public-prescription-security-note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 0.92rem;
+}
+
+.public-prescription-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.public-prescription-submit {
+    min-width: 220px;
+}
+
+.nikan-hp-field {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+.public-prescription-thanks-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+.public-prescription-thanks-card {
+    max-width: 560px;
+    text-align: center;
+}
+
+.public-prescription-success-icon {
+    width: 74px;
+    height: 74px;
+    border-radius: 24px;
+    background: #ecfdf5;
+    color: #167a55;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    margin-bottom: 16px;
+}
+
+.public-prescription-code-box {
+    margin: 18px auto;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: #f8fafc;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.public-prescription-code-box span,
+.public-prescription-code-box strong {
+    display: block;
+}
+
+.public-prescription-code-box strong {
+    direction: ltr;
+    color: #167a55;
+    font-size: 1.35rem;
+    margin-top: 4px;
+}
+
+.public-request-review-box {
+    background: #f8fafc;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 18px;
+    padding: 14px;
+}
+
+.public-request-review-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-weight: 900;
+    color: #167a55;
+    margin-bottom: 10px;
+}
+
+.public-request-review-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.public-request-review-grid small,
+.public-request-review-grid strong {
+    display: block;
+}
+
+.public-request-review-grid small {
+    color: #64748b;
+}
+
+@media (max-width: 768px) {
+    .public-prescription-page {
+        width: min(100% - 20px, 1040px);
+        padding: 18px 0;
+    }
+
+    .public-prescription-hero,
+    .public-prescription-card {
+        border-radius: 22px;
+        padding: 20px;
+    }
+
+    .public-prescription-grid,
+    .public-request-review-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .public-prescription-card-header,
+    .public-prescription-payment-box {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .public-prescription-actions {
+        justify-content: stretch;
+    }
+
+    .public-prescription-submit {
+        width: 100%;
+    }
+}
+
+/* NikanCRM v1.0 RC12 - Prescription management center and public services */
+.prescription-command-center {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.prescription-queue-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-decoration: none;
+    color: #0f172a;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
+    padding: 15px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, .05);
+    transition: .2s ease;
+}
+.prescription-queue-card i {
+    width: 38px;
+    height: 38px;
+    border-radius: 14px;
+    background: var(--primary-soft, #e8f7f1);
+    color: var(--primary, #167a55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+.prescription-queue-card span {
+    color: #64748b;
+    font-weight: 800;
+    font-size: 13px;
+}
+.prescription-queue-card strong {
+    font-size: 24px;
+    font-weight: 950;
+    color: #0f172a;
+}
+.prescription-queue-card:hover,
+.prescription-queue-card.active {
+    transform: translateY(-2px);
+    border-color: rgba(22, 122, 85, .35);
+    background: linear-gradient(180deg, #ffffff, #f3fbf7);
+    color: #0f172a;
+}
+.prescription-management-table .patient-icon-actions form {
+    display: inline-flex;
+}
+.prescription-management-table .patient-icon-actions button.patient-action-icon {
+    border: 0;
+}
+.public-services-landing {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+.public-services-hero {
+    background: linear-gradient(135deg, rgba(22, 122, 85, .95), rgba(15, 118, 110, .88));
+    color: #fff;
+    border-radius: 28px;
+    padding: 26px;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, .14);
+}
+.public-services-brandmark {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.public-services-brandmark img {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 18px;
+    padding: 8px;
+}
+.public-services-brandmark strong,
+.public-services-brandmark span {
+    display: block;
+}
+.public-services-brandmark strong {
+    font-size: 20px;
+    font-weight: 950;
+}
+.public-services-brandmark span,
+.public-services-hero p {
+    opacity: .9;
+}
+.public-services-hero h1 {
+    font-weight: 950;
+    margin-bottom: 10px;
+}
+.public-services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+.public-service-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 24px;
+    padding: 22px;
+    text-decoration: none;
+    color: #0f172a;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, .07);
+}
+.public-service-card i {
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    background: #ecfdf5;
+    color: #167a55;
+}
+.public-service-card strong {
+    font-size: 18px;
+    font-weight: 950;
+}
+.public-service-card span {
+    color: #64748b;
+    line-height: 1.9;
+}
+.public-service-card em {
+    margin-top: auto;
+    font-style: normal;
+    font-weight: 900;
+    color: #167a55;
+}
+.public-service-card.active-service:hover {
+    transform: translateY(-3px);
+    border-color: rgba(22, 122, 85, .35);
+}
+.public-service-card.disabled-service {
+    opacity: .58;
+    background: #f8fafc;
+}
+.public-service-card.disabled-service em {
+    color: #94a3b8;
+}
+@media (max-width: 768px) {
+    .prescription-command-center {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .public-services-hero {
+        padding: 22px;
+        border-radius: 22px;
+    }
+}
+
+/* RC13 - Public Services Portal Redesign */
+.public-prescription-body {
+    background: linear-gradient(180deg, #ffffff 0%, #f0fbf8 48%, #f7fbff 100%);
+}
+.public-prescription-shell {
+    max-width: 100%;
+    padding: 0;
+}
+.public-portal-page {
+    width: min(1480px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 22px 0 34px;
+}
+.public-portal-topbar {
+    height: 78px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+.public-portal-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #0f513f;
+}
+.public-portal-logo img {
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+    border-radius: 20px;
+    background: #fff;
+    padding: 7px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .08);
+}
+.public-portal-logo strong,
+.public-portal-logo small {
+    display: block;
+}
+.public-portal-logo strong {
+    font-size: 22px;
+    font-weight: 950;
+    line-height: 1.3;
+}
+.public-portal-logo small {
+    color: #475569;
+    font-weight: 800;
+}
+.public-portal-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.public-lang-badge,
+.public-login-pill {
+    height: 46px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    font-weight: 900;
+    color: #334155;
+    background: rgba(255, 255, 255, .82);
+    border: 1px solid rgba(148, 163, 184, .22);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, .05);
+}
+.public-login-pill {
+    text-decoration: none;
+}
+.public-services-hero-pro {
+    position: relative;
+    min-height: 260px;
+    border-radius: 28px;
+    padding: 44px 56px;
+    display: grid;
+    grid-template-columns: 1.2fr .8fr;
+    align-items: center;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 18% 30%, rgba(52, 211, 153, .35), transparent 28%),
+        radial-gradient(circle at 86% 22%, rgba(14, 165, 233, .18), transparent 34%),
+        linear-gradient(135deg, #064e3b 0%, #047857 48%, #0f766e 100%);
+    box-shadow: 0 24px 58px rgba(15, 23, 42, .18);
+}
+.public-services-hero-pro::before,
+.public-services-hero-pro::after {
+    content: "";
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 999px;
+    pointer-events: none;
+}
+.public-services-hero-pro::before {
+    width: 380px;
+    height: 380px;
+    inset-inline-start: -110px;
+    top: -120px;
+}
+.public-services-hero-pro::after {
+    width: 480px;
+    height: 480px;
+    inset-inline-end: -160px;
+    bottom: -250px;
+}
+.public-services-hero-content {
+    position: relative;
+    z-index: 2;
+    color: #fff;
+}
+.public-hero-eyebrow {
+    display: inline-flex;
+    margin-bottom: 14px;
+    color: rgba(255, 255, 255, .84);
+    font-weight: 900;
+    font-size: 18px;
+}
+.public-services-hero-content h1 {
+    font-size: clamp(34px, 4vw, 54px);
+    font-weight: 950;
+    line-height: 1.4;
+    margin: 0 0 12px;
+}
+.public-services-hero-content p {
+    max-width: 720px;
+    line-height: 2.05;
+    margin: 0;
+    color: rgba(255, 255, 255, .92);
+    font-size: 16px;
+    font-weight: 700;
+}
+.public-hero-features {
+    margin-top: 26px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 30px;
+}
+.public-hero-features span {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: rgba(255, 255, 255, .92);
+    font-weight: 900;
+}
+.public-hero-features i {
+    font-size: 22px;
+}
+.public-hero-visual {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+}
+.public-hero-visual-card {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    border-radius: 42px;
+    display: grid;
+    place-items: center;
+    color: #0f766e;
+    background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(236,253,245,.86));
+    border: 1px solid rgba(255, 255, 255, .55);
+    box-shadow: 0 28px 70px rgba(2, 6, 23, .25);
+    transform: rotate(-3deg);
+}
+.public-hero-visual-card > i {
+    font-size: 96px;
+}
+.public-hero-check {
+    position: absolute;
+    width: 76px;
+    height: 76px;
+    border-radius: 24px;
+    display: grid;
+    place-items: center;
+    inset-inline-end: -22px;
+    bottom: 22px;
+    color: #fff;
+    background: linear-gradient(135deg, #10b981, #047857);
+    box-shadow: 0 18px 38px rgba(4, 120, 87, .35);
+}
+.public-hero-check i {
+    font-size: 44px;
+}
+.public-services-section-heading {
+    margin: 34px 0 18px;
+    text-align: center;
+}
+.public-services-section-heading h2 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 24px;
+    font-weight: 950;
+}
+.public-services-section-heading span {
+    display: inline-block;
+    width: 48px;
+    height: 5px;
+    border-radius: 999px;
+    margin-top: 12px;
+    background: linear-gradient(90deg, #10b981, #047857);
+}
+.public-services-grid-pro {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+}
+.public-service-card-pro {
+    position: relative;
+    min-height: 260px;
+    align-items: center;
+    text-align: center;
+    border-radius: 26px;
+    padding: 34px 30px 26px;
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.public-service-card-pro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, .08), transparent 42%);
+    pointer-events: none;
+}
+.public-service-card-pro > * {
+    position: relative;
+    z-index: 2;
+}
+.public-service-icon-wrap {
+    width: 78px;
+    height: 78px;
+    border-radius: 28px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 10px;
+    background: #e8f8f1;
+    color: #047857;
+}
+.public-service-icon-wrap i {
+    font-size: 38px;
+}
+.public-service-card-pro strong {
+    font-size: 20px;
+    color: #0f172a;
+}
+.public-service-card-pro span {
+    max-width: 360px;
+    color: #475569;
+    font-weight: 750;
+}
+.public-service-card-pro em {
+    width: min(100%, 300px);
+    min-height: 52px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 22px;
+    font-weight: 950;
+    border: 1px solid rgba(22, 122, 85, .22);
+}
+.public-service-card-featured {
+    border: 2px solid rgba(4, 120, 87, .55);
+    box-shadow: 0 22px 50px rgba(4, 120, 87, .14);
+}
+.public-service-card-featured em {
+    color: #fff;
+    background: linear-gradient(90deg, #047857, #10b981);
+    box-shadow: 0 14px 30px rgba(4, 120, 87, .22);
+}
+.public-service-card-featured:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 28px 68px rgba(4, 120, 87, .19);
+}
+.public-service-ribbon {
+    position: absolute;
+    top: 17px;
+    inset-inline-start: -56px;
+    width: 210px;
+    padding: 9px 0;
+    transform: rotate(-35deg);
+    background: linear-gradient(90deg, #047857, #10b981);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 950;
+    box-shadow: 0 12px 26px rgba(4, 120, 87, .22);
+}
+.public-service-card-blue .public-service-icon-wrap {
+    color: #2563eb;
+    background: #eff6ff;
+}
+.public-service-card-blue em {
+    color: #2563eb;
+    border-color: rgba(37, 99, 235, .24);
+}
+.public-service-card-purple .public-service-icon-wrap {
+    color: #7c3aed;
+    background: #f5f3ff;
+}
+.public-service-card-purple em {
+    color: #7c3aed;
+    border-color: rgba(124, 58, 237, .24);
+}
+.public-service-card-pro.disabled-service {
+    opacity: .86;
+    background: rgba(255, 255, 255, .72);
+}
+.public-service-card-pro.disabled-service em {
+    background: #fff;
+}
+.public-services-steps {
+    margin-top: 28px;
+    border: 1px solid rgba(16, 185, 129, .18);
+    background: linear-gradient(90deg, rgba(236, 253, 245, .88), rgba(255, 255, 255, .78));
+    border-radius: 24px;
+    min-height: 92px;
+    padding: 20px 26px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, .06);
+}
+.public-steps-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #064e3b;
+    font-weight: 950;
+}
+.public-steps-title i {
+    width: 48px;
+    height: 48px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    background: #d1fae5;
+    color: #047857;
+    font-size: 25px;
+}
+.public-step-item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+.public-step-item > span {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: 950;
+    color: #047857;
+    background: #a7f3d0;
+}
+.public-step-item strong,
+.public-step-item small {
+    display: block;
+}
+.public-step-item strong {
+    color: #0f172a;
+    font-weight: 950;
+    margin-bottom: 4px;
+}
+.public-step-item small {
+    color: #64748b;
+    font-weight: 750;
+}
+.public-step-separator {
+    color: #047857;
+    font-size: 24px;
+}
+@media (max-width: 1100px) {
+    .public-services-hero-pro {
+        grid-template-columns: 1fr;
+    }
+    .public-hero-visual {
+        display: none;
+    }
+    .public-services-grid-pro {
+        grid-template-columns: 1fr;
+    }
+    .public-services-steps {
+        grid-template-columns: 1fr;
+    }
+    .public-step-separator {
+        display: none;
+    }
+}
+@media (max-width: 768px) {
+    .public-portal-page {
+        width: min(100% - 24px, 100%);
+        padding-top: 14px;
+    }
+    .public-portal-topbar {
+        height: auto;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .public-services-hero-pro {
+        padding: 30px 24px;
+        border-radius: 24px;
+    }
+    .public-hero-features {
+        gap: 12px;
+    }
+    .public-service-card-pro {
+        min-height: 230px;
+    }
+}
+
+
+/* RC16 - Public payment UX */
+.public-payment-guide-card {
+    border: 1px solid rgba(5, 150, 105, .18);
+    background: linear-gradient(135deg, rgba(236,253,245,.96), rgba(255,255,255,.98));
+    border-radius: 24px;
+    padding: 22px;
+    box-shadow: 0 18px 45px rgba(15, 118, 110, .08);
+    margin: 22px 0;
+}
+.public-payment-guide-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.public-payment-guide-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    background: #d1fae5;
+    color: #047857;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    flex: 0 0 auto;
+}
+.public-payment-guide-header h3 {
+    margin: 0 0 6px;
+    color: #064e3b;
+    font-weight: 950;
+    font-size: 1.15rem;
+}
+.public-payment-guide-header p {
+    margin: 0;
+    color: #64748b;
+    font-weight: 750;
+    line-height: 1.9;
+}
+.public-payment-guide-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+.public-payment-amount-box,
+.public-payment-card-box {
+    background: #fff;
+    border: 1px solid rgba(13, 148, 136, .14);
+    border-radius: 18px;
+    padding: 16px 18px;
+}
+.public-payment-amount-box span,
+.public-payment-card-box span {
+    display: block;
+    color: #64748b;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+.public-payment-amount-box strong,
+.public-payment-card-box strong {
+    color: #0f766e;
+    font-weight: 950;
+    font-size: 1.08rem;
+    letter-spacing: .2px;
+}
+.public-payment-guide-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+.public-payment-guide-steps span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255,255,255,.82);
+    border: 1px solid rgba(13, 148, 136, .12);
+    color: #065f46;
+    border-radius: 999px;
+    padding: 9px 12px;
+    font-weight: 850;
+    font-size: .88rem;
+}
+@media (max-width: 768px) {
+    .public-payment-guide-body { grid-template-columns: 1fr; }
+    .public-payment-guide-card { padding: 18px; border-radius: 20px; }
+}
+
+/* RC17 - Patient-first public prescription request form */
+.public-rx-minimal-page {
+    max-width: 1280px;
+}
+
+.public-rx-minimal-hero {
+    background: radial-gradient(circle at 12% 20%, rgba(255,255,255,.18), transparent 32%), linear-gradient(135deg, #063f4d 0%, #007c65 58%, #0a8b73 100%);
+}
+
+.public-rx-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(340px, .75fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.public-rx-main-card,
+.public-rx-payment-card {
+    background: rgba(255,255,255,.96);
+    border: 1px solid rgba(13, 126, 108, .14);
+    border-radius: 28px;
+    box-shadow: 0 24px 70px rgba(13, 65, 77, .10);
+    padding: 24px;
+}
+
+.public-rx-section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.public-rx-section-title > i {
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: rgba(0, 126, 103, .10);
+    color: #007e67;
+    font-size: 1.35rem;
+}
+
+.public-rx-section-title h2 {
+    margin: 0 0 4px;
+    color: #073b4c;
+    font-weight: 900;
+    font-size: 1.25rem;
+}
+
+.public-rx-section-title p {
+    margin: 0;
+    color: #6b7a90;
+    font-size: .92rem;
+}
+
+.public-rx-simple-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.public-rx-optional-panel {
+    margin-top: 18px;
+    border: 1px dashed rgba(0, 126, 103, .24);
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(240, 253, 250, .8), rgba(255,255,255,.9));
+    padding: 14px 16px;
+}
+
+.public-rx-optional-panel summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.public-rx-optional-panel summary::-webkit-details-marker {
+    display: none;
+}
+
+.public-rx-optional-panel summary span {
+    color: #006b58;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.public-rx-optional-panel summary small {
+    color: #8090a4;
+}
+
+.public-rx-companion-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255,255,255,.85);
+}
+
+.public-rx-note {
+    margin-top: 18px;
+}
+
+.public-rx-payment-card {
+    position: sticky;
+    top: 18px;
+}
+
+.public-rx-payment-fields {
+    display: grid;
+    gap: 16px;
+    margin: 18px 0;
+}
+
+.public-rx-submit {
+    width: 100%;
+    min-height: 54px;
+    justify-content: center;
+    font-weight: 900;
+}
+
+@media (max-width: 992px) {
+    .public-rx-shell {
+        grid-template-columns: 1fr;
+    }
+    .public-rx-payment-card {
+        position: static;
+    }
+}
+
+@media (max-width: 640px) {
+    .public-rx-main-card,
+    .public-rx-payment-card {
+        padding: 18px;
+        border-radius: 22px;
+    }
+    .public-rx-simple-grid {
+        grid-template-columns: 1fr;
+    }
+    .public-rx-optional-panel summary {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* RC18 - Public prescription form visual polish */
+.public-rx-pro-page {
+    width: min(100% - 40px, 1240px);
+    margin: 0 auto;
+    padding: 26px 0 44px;
+}
+
+.public-rx-pro-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.public-rx-pro-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #073b4c;
+}
+
+.public-rx-pro-brand img {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: #fff;
+    padding: 6px;
+    box-shadow: 0 12px 30px rgba(13, 65, 77, .12);
+}
+
+.public-rx-pro-brand strong,
+.public-rx-pro-brand small {
+    display: block;
+}
+
+.public-rx-pro-brand strong {
+    font-size: 1.15rem;
+    font-weight: 950;
+    color: #006b58;
+}
+
+.public-rx-pro-brand small {
+    margin-top: 2px;
+    color: #64748b;
+    font-weight: 800;
+}
+
+.public-rx-pro-nav {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    background: rgba(255,255,255,.76);
+    border: 1px solid rgba(13, 126, 108, .12);
+    border-radius: 999px;
+    padding: 8px;
+    box-shadow: 0 18px 40px rgba(13, 65, 77, .07);
+}
+
+.public-rx-pro-nav a {
+    color: #334155;
+    text-decoration: none;
+    font-weight: 900;
+    padding: 10px 16px;
+    border-radius: 999px;
+}
+
+.public-rx-pro-nav a:hover {
+    background: rgba(0, 126, 103, .09);
+    color: #006b58;
+}
+
+.public-rx-pro-hero {
+    position: relative;
+    overflow: hidden;
+    min-height: 250px;
+    border-radius: 34px;
+    background:
+        radial-gradient(circle at 14% 18%, rgba(255,255,255,.24), transparent 24%),
+        radial-gradient(circle at 82% 12%, rgba(88, 166, 255, .18), transparent 28%),
+        linear-gradient(135deg, #063f4d 0%, #00785f 55%, #0fa684 100%);
+    box-shadow: 0 26px 70px rgba(8, 74, 72, .22);
+    padding: 34px 38px;
+    margin-bottom: 24px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+}
+
+.public-rx-pro-hero::after {
+    content: "";
+    position: absolute;
+    inset: auto -60px -120px auto;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.12);
+}
+
+.public-rx-pro-hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+}
+
+.public-rx-pro-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.22);
+    color: #ecfdf5;
+    font-weight: 900;
+    margin-bottom: 18px;
+}
+
+.public-rx-pro-hero h1 {
+    font-size: clamp(2rem, 3vw, 3.2rem);
+    line-height: 1.35;
+    margin: 0 0 12px;
+    font-weight: 1000;
+    color: #fff;
+}
+
+.public-rx-pro-hero p {
+    color: rgba(255,255,255,.82);
+    font-size: 1.05rem;
+    line-height: 2;
+    margin: 0;
+    font-weight: 750;
+}
+
+.public-rx-pro-trust-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.public-rx-pro-trust-row span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,.92);
+    color: #036653;
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-weight: 900;
+    box-shadow: 0 12px 24px rgba(0,0,0,.08);
+}
+
+.public-rx-pro-hero-visual {
+    position: relative;
+    z-index: 1;
+    width: 150px;
+    height: 150px;
+    border-radius: 38px;
+    background: rgba(255,255,255,.13);
+    border: 1px solid rgba(255,255,255,.22);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 5rem;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 20px 44px rgba(0,0,0,.12);
+}
+
+.public-rx-pro-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(360px, .78fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.public-rx-pro-main,
+.public-rx-pro-side {
+    display: grid;
+    gap: 16px;
+}
+
+.public-rx-pro-card,
+.public-rx-pro-accordion,
+.public-rx-pro-help-card {
+    background: rgba(255,255,255,.96);
+    border: 1px solid rgba(13, 126, 108, .13);
+    border-radius: 28px;
+    box-shadow: 0 22px 60px rgba(13, 65, 77, .09);
+}
+
+.public-rx-pro-card {
+    padding: 24px;
+}
+
+.public-rx-pro-card-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.public-rx-pro-card-icon {
+    width: 54px;
+    height: 54px;
+    flex: 0 0 auto;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, .16), rgba(255,255,255,.92));
+    color: #007e67;
+    display: grid;
+    place-items: center;
+    font-size: 1.5rem;
+}
+
+.public-rx-pro-card-icon-payment {
+    background: linear-gradient(135deg, rgba(20, 184, 166, .18), rgba(236, 253, 245, .92));
+}
+
+.public-rx-pro-card-head h2 {
+    margin: 0 0 4px;
+    color: #073b4c;
+    font-size: 1.25rem;
+    font-weight: 1000;
+}
+
+.public-rx-pro-card-head p {
+    margin: 0;
+    color: #64748b;
+    font-weight: 750;
+    line-height: 1.8;
+}
+
+.public-rx-pro-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.public-rx-pro-wide {
+    grid-column: 1 / -1;
+}
+
+.public-rx-input-icon {
+    position: relative;
+}
+
+.public-rx-input-icon .form-control,
+.public-rx-input-icon .form-select {
+    min-height: 54px;
+    border-radius: 18px;
+    border-color: rgba(13, 126, 108, .18);
+    padding-inline-start: 46px;
+    font-weight: 800;
+    background-color: #fff;
+}
+
+.public-rx-input-icon i {
+    position: absolute;
+    inset-inline-start: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #007e67;
+    font-size: 1.1rem;
+    pointer-events: none;
+}
+
+.public-rx-pro-inline-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+    padding: 13px 15px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(236,253,245,.9), rgba(240,253,250,.7));
+    border: 1px solid rgba(13, 126, 108, .13);
+    color: #047857;
+    font-weight: 850;
+    line-height: 1.9;
+}
+
+.public-rx-pro-accordion {
+    padding: 0;
+    overflow: hidden;
+}
+
+.public-rx-pro-accordion summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    background: linear-gradient(135deg, rgba(240,253,250,.85), rgba(255,255,255,.96));
+}
+
+.public-rx-pro-accordion[open] {
+    padding-bottom: 20px;
+}
+
+.public-rx-pro-accordion[open] .public-rx-pro-grid,
+.public-rx-pro-accordion[open] .public-rx-companion-toggle {
+    margin-inline: 22px;
+}
+
+.public-rx-pro-accordion summary::-webkit-details-marker {
+    display: none;
+}
+
+.public-rx-pro-accordion summary span {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #006b58;
+    font-weight: 950;
+}
+
+.public-rx-pro-accordion summary small {
+    color: #64748b;
+    background: #fff;
+    border: 1px solid rgba(13,126,108,.12);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-weight: 900;
+}
+
+.public-rx-pro-side {
+    position: sticky;
+    top: 20px;
+}
+
+.public-rx-pro-payment-summary {
+    display: grid;
+    gap: 12px;
+}
+
+.public-rx-pro-payment-summary > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 15px 16px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #fff, rgba(248,250,252,.92));
+    border: 1px solid rgba(13, 126, 108, .12);
+}
+
+.public-rx-pro-payment-summary span {
+    color: #64748b;
+    font-weight: 850;
+}
+
+.public-rx-pro-payment-summary strong {
+    color: #006b58;
+    font-weight: 1000;
+    text-align: left;
+}
+
+.public-rx-pro-payment-steps {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.public-rx-pro-payment-steps span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #334155;
+    font-weight: 850;
+}
+
+.public-rx-pro-payment-steps b {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #d1fae5;
+    color: #047857;
+    display: grid;
+    place-items: center;
+    font-weight: 1000;
+}
+
+.public-rx-pro-payment-fields {
+    display: grid;
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.public-rx-pro-payment-fields .form-control {
+    min-height: 54px;
+    border-radius: 18px;
+}
+
+.public-rx-pro-submit {
+    width: 100%;
+    min-height: 58px;
+    border: 0;
+    border-radius: 20px;
+    margin-top: 18px;
+    background: linear-gradient(135deg, #00856d, #006b58);
+    color: #fff;
+    font-weight: 1000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 18px 38px rgba(0, 107, 88, .25);
+}
+
+.public-rx-pro-submit:hover {
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 22px 44px rgba(0, 107, 88, .30);
+}
+
+.public-rx-pro-help-card {
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(135deg, rgba(236,253,245,.95), rgba(255,255,255,.95));
+}
+
+.public-rx-pro-help-card > i {
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    color: #007e67;
+    background: #d1fae5;
+    font-size: 1.35rem;
+    flex: 0 0 auto;
+}
+
+.public-rx-pro-help-card strong,
+.public-rx-pro-help-card span {
+    display: block;
+}
+
+.public-rx-pro-help-card strong {
+    color: #073b4c;
+    font-weight: 1000;
+    margin-bottom: 4px;
+}
+
+.public-rx-pro-help-card span {
+    color: #64748b;
+    font-weight: 750;
+    line-height: 1.8;
+}
+
+@media (max-width: 992px) {
+    .public-rx-pro-form {
+        grid-template-columns: 1fr;
+    }
+    .public-rx-pro-side {
+        position: static;
+    }
+    .public-rx-pro-hero-visual {
+        display: none;
+    }
+}
+
+@media (max-width: 700px) {
+    .public-rx-pro-page {
+        width: min(100% - 24px, 100%);
+        padding-top: 16px;
+    }
+    .public-rx-pro-topbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .public-rx-pro-nav {
+        justify-content: center;
+    }
+    .public-rx-pro-hero {
+        min-height: auto;
+        border-radius: 26px;
+        padding: 28px 22px;
+    }
+    .public-rx-pro-trust-row span {
+        width: 100%;
+        justify-content: center;
+    }
+    .public-rx-pro-card {
+        padding: 20px;
+        border-radius: 24px;
+    }
+    .public-rx-pro-grid {
+        grid-template-columns: 1fr;
+    }
+    .public-rx-pro-payment-summary > div {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .public-rx-pro-accordion summary {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* NikanCRM v1.0 RC21 - Internal prescription form redesign */
+.prescription-internal-shell {
+    display: grid;
+    gap: 16px;
+}
+
+.prescription-internal-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+    padding: 18px 20px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(0, 121, 95, 0.10), rgba(255, 255, 255, 0.95));
+    border: 1px solid rgba(0, 121, 95, 0.14);
+}
+
+.prescription-internal-eyebrow {
+    display: inline-flex;
+    margin-bottom: 6px;
+    color: var(--primary);
+    font-weight: 800;
+    font-size: .82rem;
+}
+
+.prescription-internal-hero h2 {
+    margin: 0 0 6px;
+    color: var(--primary-dark);
+    font-weight: 900;
+    font-size: 1.25rem;
+}
+
+.prescription-internal-hero p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.prescription-internal-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.prescription-internal-status span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--primary-dark);
+    border: 1px solid rgba(0, 121, 95, 0.12);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.prescription-internal-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+}
+
+.prescription-editor-card,
+.prescription-review-card,
+.prescription-more-details {
+    background: #fff;
+    border: 1px solid rgba(0, 121, 95, 0.12);
+    border-radius: 24px;
+    padding: 18px;
+    box-shadow: 0 16px 42px rgba(6, 62, 52, 0.06);
+}
+
+.prescription-editor-card-main,
+.prescription-editor-card-note {
+    grid-column: 1 / -1;
+}
+
+.prescription-editor-card-payment,
+.prescription-editor-card-prescription {
+    grid-column: auto;
+}
+
+.prescription-editor-card {
+    min-height: 0;
+}
+
+.prescription-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--primary-dark);
+    font-weight: 900;
+    margin-bottom: 8px;
+}
+
+.prescription-card-title i {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: rgba(0, 121, 95, 0.10);
+    color: var(--primary);
+    font-size: 1.1rem;
+}
+
+.prescription-card-hint {
+    margin-bottom: 14px;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.9;
+}
+
+.prescription-compact-grid,
+.prescription-more-grid,
+.prescription-review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.prescription-note-textarea {
+    min-height: 142px;
+}
+
+.prescription-review-card {
+    background: linear-gradient(135deg, rgba(0, 121, 95, 0.08), rgba(255, 255, 255, 0.95));
+}
+
+.prescription-review-grid div {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.78);
+    border: 1px solid rgba(0, 121, 95, 0.09);
+}
+
+.prescription-review-grid small {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.prescription-review-grid strong {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.prescription-more-details {
+    padding: 0;
+    overflow: hidden;
+}
+
+.prescription-more-details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    padding: 16px 18px;
+    color: var(--primary-dark);
+    font-weight: 900;
+    list-style: none;
+}
+
+.prescription-more-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.prescription-more-details summary span {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.prescription-more-details summary small {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.prescription-more-grid {
+    padding: 0 18px 18px;
+    border-top: 1px dashed rgba(0, 121, 95, 0.16);
+    padding-top: 16px;
+}
+
+.prescription-sticky-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: rgba(245, 253, 250, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 121, 95, 0.08);
+    border-radius: 20px;
+    padding: 12px;
+    margin-inline: 0;
+}
+
+@media (max-width: 1100px) {
+    .prescription-internal-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .prescription-editor-card-main,
+    .prescription-editor-card-note,
+    .prescription-editor-card-payment,
+    .prescription-editor-card-prescription {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .prescription-internal-hero {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .prescription-internal-status {
+        justify-content: flex-start;
+    }
+
+    .prescription-compact-grid,
+    .prescription-more-grid,
+    .prescription-review-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .prescription-more-details summary {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* RC23 - Private nurse service fields */
+.patient-form-icon.nurse {
+    background: linear-gradient(135deg, rgba(0, 121, 95, 0.14), rgba(33, 150, 243, 0.10));
+    color: var(--primary-dark);
+}
+
+.private-nurse-service-section {
+    border-color: rgba(0, 121, 95, 0.16);
+    background: linear-gradient(180deg, rgba(245, 253, 250, 0.88), #fff);
+}
+
+.private-nurse-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(0, 121, 95, 0.07);
+    color: var(--primary-dark);
+    font-size: 0.9rem;
+    line-height: 1.9;
+}
+
+.private-nurse-inline-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: rgba(0, 121, 95, 0.07);
+    color: var(--primary-dark);
+    font-size: 0.84rem;
+}
+
+.private-nurse-inline-card a {
+    color: var(--primary-dark);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+/* RC27.3 - Public prescription tracking visual polish and public upload UX */
+.public-rx-insurance-other { display: none; }
+.public-rx-insurance-other.is-visible { display: block; animation: nikanFadeIn .18s ease-out; }
+.public-rx-description { min-height: 140px; resize: vertical; line-height: 2; }
+.public-rx-upload-box {
+    border: 1.5px dashed rgba(0, 127, 103, .28);
+    background: linear-gradient(135deg, rgba(0, 127, 103, .055), rgba(255, 255, 255, .92));
+    border-radius: 18px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+}
+.public-rx-upload-box > i {
+    width: 44px;
+    height: 44px;
+    border-radius: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 127, 103, .1);
+    color: #007f67;
+    font-size: 1.45rem;
+}
+.public-rx-upload-box strong,
+.public-rx-upload-box span { display: block; }
+.public-rx-upload-box span { color: #64748b; font-size: .88rem; margin-top: 3px; }
+.public-rx-upload-box input[type=file] { grid-column: 1 / -1; background: #fff; }
+.public-rx-status-page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 24px 12px 44px;
+}
+.public-rx-status-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(0, 127, 103, .12);
+    border-radius: 30px;
+    background: rgba(255, 255, 255, .88);
+    box-shadow: 0 24px 70px rgba(15, 23, 42, .09);
+    backdrop-filter: blur(16px);
+    padding: 28px;
+}
+.public-rx-status-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 7px;
+    background: linear-gradient(90deg, #007f67, #20c997, #f5b942);
+}
+.public-rx-status-hero {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.public-rx-status-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(0, 127, 103, .14), rgba(245, 185, 66, .18));
+    color: #007f67;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.1rem;
+}
+.public-rx-status-hero h1 { margin: 0 0 6px; font-weight: 900; color: #0f172a; }
+.public-rx-status-hero p { margin: 0; color: #64748b; line-height: 1.9; }
+.public-rx-status-form {
+    background: linear-gradient(135deg, rgba(248, 250, 252, .95), rgba(240, 253, 250, .7));
+    border: 1px solid rgba(0, 127, 103, .1);
+    border-radius: 24px;
+    padding: 18px;
+    margin-bottom: 18px;
+}
+.public-rx-status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+.public-rx-status-item {
+    border: 1px solid rgba(15, 23, 42, .08);
+    border-radius: 20px;
+    background: #fff;
+    padding: 16px;
+    min-height: 92px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .045);
+}
+.public-rx-status-item small { display: block; color: #64748b; margin-bottom: 8px; }
+.public-rx-status-item strong { display: block; color: #0f172a; font-weight: 900; line-height: 1.8; }
+.public-rx-status-code {
+    border: 1px solid rgba(0, 127, 103, .14);
+    background: linear-gradient(135deg, rgba(0, 127, 103, .07), rgba(255, 255, 255, .9));
+    border-radius: 22px;
+    padding: 18px;
+    text-align: center;
+}
+.public-rx-status-code span,
+.public-rx-status-code strong { display: block; }
+.public-rx-status-code span { color: #64748b; margin-bottom: 6px; }
+.public-rx-status-code strong { color: #007f67; font-size: 1.25rem; font-weight: 950; }
+.public-rx-status-actions { display: grid; gap: 10px; margin-top: 18px; }
+.public-rx-badge-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: rgba(0, 127, 103, .1);
+    color: #007f67;
+    font-weight: 850;
+}
+@keyframes nikanFadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 767.98px) {
+    .public-rx-status-card { padding: 22px 14px; border-radius: 24px; }
+    .public-rx-status-hero { grid-template-columns: 1fr; text-align: center; }
+    .public-rx-status-icon { margin: 0 auto; }
+    .public-rx-status-grid { grid-template-columns: 1fr; }
+}
+
+
+/* RC27.4 - Public RX RTL and optional attachments fix */
+.public-prescription-body,
+.public-prescription-shell,
+.public-prescription-page,
+.public-rx-pro-page,
+.public-rx-status-page,
+.public-rx-status-card {
+    direction: rtl;
+    text-align: right;
+}
+.public-rx-status-page {
+    margin-right: auto;
+    margin-left: auto;
+}
+.public-rx-status-form .row,
+.public-rx-status-grid,
+.public-rx-pro-grid,
+.public-rx-pro-form {
+    direction: rtl;
+}
+.public-rx-status-form .form-label,
+.public-rx-pro-form .form-label,
+.public-rx-status-item small,
+.public-rx-status-item strong,
+.public-rx-pro-card-head h2,
+.public-rx-pro-card-head p,
+.public-rx-upload-box strong,
+.public-rx-upload-box span {
+    text-align: right;
+}
+.public-rx-status-form input,
+.public-rx-pro-form input,
+.public-rx-pro-form select,
+.public-rx-pro-form textarea {
+    text-align: right;
+}
+.public-rx-status-form .ltr,
+.public-rx-pro-form [dir="ltr"] {
+    direction: ltr;
+    text-align: center;
+}
+.public-rx-upload-box input[type=file] {
+    direction: rtl;
+    text-align: right;
+}
+
+
+/* RC27.5.1 - Public tracking alignment polish */
+.public-rx-code-input {
+    direction: rtl !important;
+    text-align: right !important;
+    unicode-bidi: plaintext;
+}
+.public-rx-code-value {
+    direction: rtl !important;
+    text-align: right !important;
+    unicode-bidi: plaintext;
+}
+.public-rx-status-code,
+.public-rx-status-code span,
+.public-rx-status-code strong,
+.public-rx-status-code .public-rx-code-value {
+    text-align: center !important;
+}
+.public-rx-status-code strong,
+.public-rx-status-code .public-rx-code-value {
+    direction: rtl !important;
+    unicode-bidi: plaintext;
+}
+.public-rx-status-form .public-rx-code-input { text-align: right !important; }
+.public-rx-description { min-height: 150px; }

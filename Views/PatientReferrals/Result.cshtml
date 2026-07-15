@@ -1,0 +1,16 @@
+@model PatientReferral
+@{
+    ViewData["Title"] = "ثبت نتیجه مسیر / ارجاع";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت نتیجه مسیر / ارجاع", Description = $"{Model.Patient?.FullName} - {Model.DisplayTitle}" })
+<div class="panel">
+    <form asp-action="Result" method="post">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">وضعیت جدید</label><select name="status" asp-items="ViewBag.Statuses" class="form-select"><option selected>@Model.Status</option></select></div>
+            <div class="col-md-6"><label class="form-label">تاریخ مورد انتظار بعدی</label><input type="text" class="form-control persian-date-input" data-type="datetime" data-target="dueDate" value="@(Model.DueDate.HasValue ? Model.DueDate.ToPersianDateTime() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" /><input name="dueDate" id="dueDate" type="hidden" value="@Model.DueDate.ToIsoDateTime()" /></div>
+            <div class="col-12"><label class="form-label">نتیجه مسیر / ارجاع</label><textarea name="result" class="form-control speech-text" rows="5">@Model.Result</textarea></div>
+        </div>
+        <div class="mt-4 d-flex gap-2"><button class="btn btn-main">ثبت نتیجه</button><a asp-action="Index" class="btn-back btn btn-light">بازگشت</a></div>
+    </form>
+</div>

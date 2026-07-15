@@ -1,0 +1,4 @@
+@model AppUser
+@{ ViewData["Title"] = "افزودن پرستار هوم‌کر"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "افزودن پرستار هوم‌کر", Description = "ایجاد حساب کاربری پرستار برای شرکت خودتان" })
+<partial name="_Form" model="Model" />

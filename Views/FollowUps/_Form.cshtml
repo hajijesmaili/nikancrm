@@ -1,0 +1,79 @@
+@model FollowUp
+@{
+    var followUpOtherSubject = ViewBag.FollowUpOtherSubject as string ?? string.Empty;
+}
+<div class="record-form-modern">
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="PatientId" class="form-label"></label>
+        <select asp-for="PatientId" asp-items="ViewBag.Patients" class="form-select searchable-select"><option value="">انتخاب بیمار</option></select>
+        <span asp-validation-for="PatientId" class="text-danger small"></span>
+    </div>
+
+
+    <div class="col-md-6">
+        <label asp-for="PatientReferralId" class="form-label"></label>
+        <select asp-for="PatientReferralId" asp-items="ViewBag.Referrals" class="form-select"><option value="">فالواپ عمومی / بدون اتصال به ارجاع</option></select>
+        <span asp-validation-for="PatientReferralId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="AssignedToUserId" class="form-label"></label>
+        <select asp-for="AssignedToUserId" asp-items="ViewBag.Users" class="form-select"><option value="">خودم / بدون مسئول مشخص</option></select>
+        <span asp-validation-for="AssignedToUserId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="FollowUpDate" class="form-label"></label>
+        <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="FollowUpDate" value="@Model.FollowUpDate.ToPersianDateTime()" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" />
+        <input asp-for="FollowUpDate" type="hidden" value="@Model.FollowUpDate.ToIsoDateTime()" />
+        <span asp-validation-for="FollowUpDate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" asp-items="ViewBag.Statuses" class="form-select"></select>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Subject" class="form-label"></label>
+        <select asp-for="Subject" asp-items="ViewBag.FollowUpSubjects" class="form-select searchable-select" id="followUpSubjectSelect">
+            <option value="">انتخاب موضوع فالواپ</option>
+        </select>
+        <span asp-validation-for="Subject" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12" id="followUpOtherSubjectBox">
+        <label class="form-label">شرح موضوع سایر</label>
+        <input type="text" name="followUpOtherSubject" value="@followUpOtherSubject" class="form-control" placeholder="مثلاً: هماهنگی با پزشک اصلی / پیگیری آزمایش / تماس موردی" />
+        @Html.ValidationMessage("followUpOtherSubject", null, new { @class = "text-danger small" })
+        <div class="form-text">اگر موضوع «سایر» را انتخاب کردی، شرح دقیق موضوع اینجا ثبت می‌شود.</div>
+    </div>
+
+
+    <div class="col-12">
+        <label asp-for="Result" class="form-label"></label>
+        <textarea asp-for="Result" class="form-control speech-text" rows="3"></textarea>
+        <div class="form-text">برای نتیجه نهایی، می‌توانی از دکمه «درج نتیجه» در لیست فالواپ‌ها هم استفاده کنی.</div>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control speech-text" rows="3"></textarea>
+    </div>
+</div>
+</div>
+
+
+<script>
+(function(){
+    const subjectSelect = document.getElementById('followUpSubjectSelect');
+    const otherBox = document.getElementById('followUpOtherSubjectBox');
+    function syncOtherSubjectBox(){
+        if(!subjectSelect || !otherBox) return;
+        otherBox.classList.toggle('d-none', subjectSelect.value !== 'سایر');
+    }
+    subjectSelect?.addEventListener('change', syncOtherSubjectBox);
+    syncOtherSubjectBox();
+})();
+</script>

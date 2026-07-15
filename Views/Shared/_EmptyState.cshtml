@@ -1,0 +1,30 @@
+@model EmptyStateViewModel
+@{
+    var icon = Model?.Icon ?? ViewData["Icon"]?.ToString() ?? "bi-inbox";
+    var title = Model?.Title ?? ViewData["Title"]?.ToString() ?? "داده‌ای برای نمایش وجود ندارد";
+    var description = Model?.Description ?? ViewData["Description"]?.ToString();
+    var actionText = Model?.ActionText ?? ViewData["ActionText"]?.ToString();
+    var actionUrl = Model?.ActionUrl ?? ViewData["ActionUrl"]?.ToString();
+    var actionIcon = Model?.ActionIcon ?? ViewData["ActionIcon"]?.ToString();
+    var actionCssClass = Model?.ActionCssClass ?? ViewData["ActionCssClass"]?.ToString() ?? "btn btn-main";
+    var cssClass = Model?.CssClass ?? ViewData["CssClass"]?.ToString() ?? "nikan-empty-state";
+}
+
+<div class="@cssClass">
+    <div class="nikan-empty-icon"><i class="bi @icon"></i></div>
+    <h5>@title</h5>
+    @if (!string.IsNullOrWhiteSpace(description))
+    {
+        <p>@description</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(actionText) && !string.IsNullOrWhiteSpace(actionUrl))
+    {
+        <a href="@actionUrl" class="@actionCssClass">
+            @if (!string.IsNullOrWhiteSpace(actionIcon))
+            {
+                <i class="bi @actionIcon"></i>
+            }
+            @actionText
+        </a>
+    }
+</div>

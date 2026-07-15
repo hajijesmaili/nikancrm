@@ -1,0 +1,4 @@
+@model MedicalService
+@{ ViewData["Title"] = "ویرایش خدمت"; }
+<div class="panel form-panel"><h4>ویرایش خدمت</h4><form asp-action="Edit" method="post"><input type="hidden" asp-for="Id" /><partial name="_Form" model="Model" /><div class="form-actions"><button class="btn btn-main">ذخیره</button><a asp-action="Index" class="btn-back btn btn-light">بازگشت</a></div></form></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

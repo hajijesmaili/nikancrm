@@ -1,0 +1,257 @@
+@model PatientHospitalization
+<div class="record-form-modern">
+@{
+    var isDischarged = !string.IsNullOrWhiteSpace(Model.Status) && Model.Status != "در حال بستری";
+}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="PatientId" class="form-label"></label>
+        <select asp-for="PatientId" asp-items="ViewBag.Patients" class="form-select searchable-select">
+            <option value="">انتخاب بیمار</option>
+        </select>
+        <span asp-validation-for="PatientId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="HospitalName" class="form-label"></label>
+        <select asp-for="HospitalName" asp-items="ViewBag.Hospitals" class="form-select" id="hospitalSelect">
+            <option value="">انتخاب بیمارستان</option>
+        </select>
+        <span asp-validation-for="HospitalName" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="WardName" class="form-label">بخش بیمارستان</label>
+        <select asp-for="WardName" asp-items="ViewBag.Departments" class="form-select" id="departmentSelect" data-current="@Model.WardName">
+            <option value="">ابتدا بیمارستان را انتخاب کنید</option>
+        </select>
+        <div class="form-text">بخش‌ها از مسیر «مدیریت ← مقادیر پایه ← بیمارستان‌ها ← مدیریت بخش‌ها» تعریف می‌شوند.</div>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" asp-items="ViewBag.Statuses" class="form-select" id="hospitalizationStatus"></select>
+    </div>
+
+    <div class="col-12">
+        <div class="soft-card border rounded-4 p-3 bg-light">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-person-heart text-primary"></i>
+                <strong>معرف همین بستری</strong>
+                <span class="text-muted small">در صورت متفاوت بودن با معرف اولیه بیمار، این بخش را تکمیل کنید.</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="ReferrerId" class="form-label"></label>
+                    <select asp-for="ReferrerId" asp-items="ViewBag.Referrers" class="form-select searchable-select">
+                        <option value="">بدون معرف / انتخاب نشده</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="EntrySource" class="form-label"></label>
+                    <select asp-for="EntrySource" asp-items="ViewBag.EntrySources" class="form-select searchable-select">
+                        <option value="">انتخاب منبع ورود</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="ReferrerDescription" class="form-label"></label>
+                    <textarea asp-for="ReferrerDescription" class="form-control" rows="2" placeholder="مثلاً توضیح توافق، علت معرفی یا نکات مالی مربوط به همین بستری"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="AdmissionDate" class="form-label"></label>
+        <input type="text" class="form-control persian-date-input" data-type="date" data-target="AdmissionDate" value="@(Model.AdmissionDate.HasValue ? Model.AdmissionDate.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" />
+        <input asp-for="AdmissionDate" type="hidden" value="@Model.AdmissionDate.ToIsoDate()" />
+    </div>
+
+    <div class="col-md-6" id="dischargeDateBox" data-today-persian="@DateTime.Today.ToPersianDate()" data-today-iso="@DateTime.Today.ToIsoDate()">
+        <label asp-for="DischargeDate" class="form-label"></label>
+        <input type="text" class="form-control persian-date-input" id="dischargeDateVisible" data-type="date" data-target="DischargeDate" value="@(Model.DischargeDate.HasValue ? Model.DischargeDate.ToPersianDate() : string.Empty)" placeholder="برای وضعیت‌های غیر از در حال بستری فعال می‌شود" autocomplete="off" disabled="@(!isDischarged)" />
+        <input asp-for="DischargeDate" type="hidden" value="@Model.DischargeDate.ToIsoDate()" />
+        <div class="form-text" id="dischargeDateHelp">تاریخ ترخیص برای همه وضعیت‌ها به‌جز «در حال بستری» فعال می‌شود.</div>
+    </div>
+
+    <div class="col-12 d-none" id="dischargeFollowUpBox">
+        <div class="soft-card border rounded-4 p-3 mt-2 bg-light">
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="createDischargeFollowUp" name="createDischargeFollowUp" value="true" checked>
+                <label class="form-check-label fw-bold" for="createDischargeFollowUp">ایجاد فالواپ بعد از ترخیص</label>
+            </div>
+            <div class="row g-3 discharge-followup-fields">
+                <div class="col-md-4">
+                    <label class="form-label" for="dischargeFollowUpDays">تعداد روز بعد از ترخیص</label>
+                    <input type="number" min="0" class="form-control" id="dischargeFollowUpDays" name="dischargeFollowUpDays" value="@(ViewBag.DefaultDischargeFollowUpDays ?? 3)">
+                    <div class="form-text">برای بیمار بدحال می‌توانی این عدد را مثلاً ۱ بگذاری.</div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="dischargeFollowUpSubject">عنوان فالواپ</label>
+                    <input type="text" class="form-control" id="dischargeFollowUpSubject" name="dischargeFollowUpSubject" value="سه روز بعد از ترخیص">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="dischargeFollowUpAssignedToUserId">مسئول فالواپ</label>
+                    <select class="form-select" id="dischargeFollowUpAssignedToUserId" name="dischargeFollowUpAssignedToUserId" asp-items="ViewBag.FollowUpUsers">
+                        <option value="">انتخاب مسئول فالواپ</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <div class="alert alert-info mb-0 small">
+                        موعد فالواپ برابر است با تاریخ ترخیص + تعداد روز واردشده. بعد از انجام این فالواپ، مسئول فالواپ می‌تواند فالواپ بعدی را خودش تنظیم کند.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="DoctorId" class="form-label"></label>
+        <select asp-for="DoctorId" asp-items="ViewBag.Doctors" class="form-select">
+            <option value="">انتخاب پزشک</option>
+        </select>
+        <span asp-validation-for="DoctorId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Reason" class="form-label"></label>
+        <input asp-for="Reason" class="form-control" />
+    </div>
+
+    <div class="col-12">
+        <label asp-for="FinalDiagnosis" class="form-label"></label>
+        <textarea asp-for="FinalDiagnosis" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+</div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const hospitalSelect = document.getElementById('hospitalSelect');
+    const departmentSelect = document.getElementById('departmentSelect');
+
+    if (hospitalSelect && departmentSelect) {
+        const currentDepartment = departmentSelect.dataset.current || departmentSelect.value || '';
+
+        async function loadHospitalDepartments(keepCurrent) {
+            const hospitalName = hospitalSelect.value || '';
+            departmentSelect.innerHTML = '';
+
+            if (!hospitalName) {
+                departmentSelect.add(new Option('ابتدا بیمارستان را انتخاب کنید', ''));
+                return;
+            }
+
+            departmentSelect.add(new Option('در حال دریافت بخش‌ها...', ''));
+
+            try {
+                const url = '@Url.Action("GetDepartments", "PatientHospitalizations")' + '?hospitalName=' + encodeURIComponent(hospitalName);
+                const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const items = await response.json();
+
+                departmentSelect.innerHTML = '';
+                departmentSelect.add(new Option('انتخاب بخش', ''));
+
+                if (!items || items.length === 0) {
+                    departmentSelect.add(new Option('برای این بیمارستان بخشی تعریف نشده است', ''));
+                    return;
+                }
+
+                items.forEach(function (title) {
+                    departmentSelect.add(new Option(title, title));
+                });
+
+                if (keepCurrent && currentDepartment) {
+                    departmentSelect.value = currentDepartment;
+                }
+            } catch (e) {
+                departmentSelect.innerHTML = '';
+                departmentSelect.add(new Option('خطا در دریافت بخش‌ها', ''));
+            }
+        }
+
+        hospitalSelect.addEventListener('change', function () {
+            loadHospitalDepartments(false);
+        });
+
+        if (hospitalSelect.value) {
+            loadHospitalDepartments(true);
+        }
+    }
+
+    const statusSelect = document.getElementById('hospitalizationStatus');
+    const dischargeDateBox = document.getElementById('dischargeDateBox');
+    const dischargeDateVisible = document.getElementById('dischargeDateVisible');
+    const dischargeDateHidden = document.getElementById('DischargeDate');
+    const followUpBox = document.getElementById('dischargeFollowUpBox');
+    const followUpCheckbox = document.getElementById('createDischargeFollowUp');
+    const followUpFields = document.querySelector('.discharge-followup-fields');
+    const daysInput = document.getElementById('dischargeFollowUpDays');
+    const subjectInput = document.getElementById('dischargeFollowUpSubject');
+
+    function buildSubject(days) {
+        const n = parseInt(days || '3', 10);
+        if (n === 0) return 'فالواپ روز ترخیص';
+        if (n === 1) return 'یک روز بعد از ترخیص';
+        if (n === 2) return 'دو روز بعد از ترخیص';
+        if (n === 3) return 'سه روز بعد از ترخیص';
+        if (n === 7) return 'یک هفته بعد از ترخیص';
+        if (n === 14) return 'دو هفته بعد از ترخیص';
+        if (n === 30) return 'یک ماه بعد از ترخیص';
+        return n + ' روز بعد از ترخیص';
+    }
+
+    function toggleDischargeControls() {
+        if (!statusSelect) return;
+        const isDischarged = !!statusSelect.value && statusSelect.value !== 'در حال بستری';
+
+        if (dischargeDateVisible) {
+            dischargeDateVisible.disabled = !isDischarged;
+            dischargeDateVisible.placeholder = isDischarged ? 'تاریخ ترخیص را انتخاب کنید' : 'برای وضعیت‌های غیر از در حال بستری فعال می‌شود';
+        }
+
+        if (isDischarged) {
+            if (dischargeDateVisible && dischargeDateHidden && !dischargeDateHidden.value) {
+                dischargeDateVisible.value = dischargeDateBox ? (dischargeDateBox.dataset.todayPersian || '') : '';
+                dischargeDateHidden.value = dischargeDateBox ? (dischargeDateBox.dataset.todayIso || '') : '';
+            }
+        } else {
+            if (dischargeDateVisible) dischargeDateVisible.value = '';
+            if (dischargeDateHidden) dischargeDateHidden.value = '';
+        }
+
+        if (followUpBox) {
+            followUpBox.classList.toggle('d-none', !isDischarged);
+        }
+    }
+
+    function toggleFollowUpFields() {
+        if (!followUpCheckbox || !followUpFields) return;
+        followUpFields.classList.toggle('d-none', !followUpCheckbox.checked);
+    }
+
+    if (statusSelect) {
+        statusSelect.addEventListener('change', toggleDischargeControls);
+        toggleDischargeControls();
+    }
+
+    if (followUpCheckbox) {
+        followUpCheckbox.addEventListener('change', toggleFollowUpFields);
+        toggleFollowUpFields();
+    }
+
+    if (daysInput && subjectInput) {
+        daysInput.addEventListener('change', function () {
+            subjectInput.value = buildSubject(daysInput.value);
+        });
+        subjectInput.value = buildSubject(daysInput.value);
+    }
+});
+</script>
+</div>

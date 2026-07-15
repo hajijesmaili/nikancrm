@@ -1,0 +1,12 @@
+# Use this Dockerfile when the server cannot access NuGet.
+# First publish on your local machine:
+# dotnet publish -c Release -o publish
+# Then upload Dockerfile.runtime, docker-compose.runtime.yml, .env and the publish folder to the server.
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY publish/ .
+RUN mkdir -p /app/wwwroot/uploads/profiles
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "NikanCRM.dll"]

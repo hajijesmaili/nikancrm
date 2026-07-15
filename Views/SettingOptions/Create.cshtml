@@ -1,0 +1,4 @@
+@model SettingOption
+@{ ViewData["Title"] = "افزودن مقدار پایه"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "افزودن مقدار پایه", Description = "گزینه جدید برای لیست‌های کشویی سامانه ثبت کنید." })
+<div class="panel"><form asp-action="Create" method="post"><partial name="_Form" model="Model" /><div class="mt-4 d-flex gap-2"><button class="btn btn-main">ذخیره</button><a asp-action="Index" asp-route-groupKey="@Model.GroupKey" class="btn-back btn btn-light">بازگشت</a></div></form></div>

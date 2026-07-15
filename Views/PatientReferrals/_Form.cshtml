@@ -1,0 +1,100 @@
+@model PatientReferral
+<div class="record-form-modern">
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="PatientId" class="form-label"></label>
+        <select asp-for="PatientId" asp-items="ViewBag.Patients" class="form-select searchable-select"><option value="">انتخاب بیمار</option></select>
+        <span asp-validation-for="PatientId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ReferralType" class="form-label"></label>
+        <select asp-for="ReferralType" asp-items="ViewBag.ReferralTypes" class="form-select"><option value="">انتخاب نوع ارجاع</option></select>
+        <span asp-validation-for="ReferralType" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="DestinationUnit" class="form-label"></label>
+        <select asp-for="DestinationUnit" asp-items="ViewBag.DestinationUnits" class="form-select"><option value="">انتخاب واحد مقصد</option></select>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AssignedToUserId" class="form-label"></label>
+        <select asp-for="AssignedToUserId" asp-items="ViewBag.Users" class="form-select"><option value="">خودم / بدون مسئول مشخص</option></select>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Priority" class="form-label"></label>
+        <select asp-for="Priority" asp-items="ViewBag.Priorities" class="form-select"></select>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" asp-items="ViewBag.Statuses" class="form-select"></select>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ReferralDate" class="form-label"></label>
+        <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="ReferralDate" value="@Model.ReferralDate.ToPersianDateTime()" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" />
+        <input asp-for="ReferralDate" type="hidden" value="@Model.ReferralDate.ToIsoDateTime()" />
+    </div>
+    <div class="col-md-6">
+        <label asp-for="DueDate" class="form-label"></label>
+        <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="DueDate" value="@(Model.DueDate.HasValue ? Model.DueDate.ToPersianDateTime() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" />
+        <input asp-for="DueDate" type="hidden" value="@Model.DueDate.ToIsoDateTime()" />
+    </div>
+    <div class="col-12">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" placeholder="مثلاً سونوگرافی شکم، فیزیوتراپی تنفسی، هماهنگی بستری" />
+    </div>
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control speech-text" rows="3"></textarea>
+    </div>
+    <div class="col-12">
+        <div class="recurring-card p-3 rounded-4 border bg-light-subtle">
+            <div class="form-check form-switch mb-2">
+                <input asp-for="IsRecurring" class="form-check-input" type="checkbox" id="isRecurringReferral" />
+                <label asp-for="IsRecurring" class="form-check-label fw-bold"></label>
+            </div>
+            <div class="small text-muted mb-3">برای مواردی مثل گفتاردرمانی یک هفته‌ای یا جلسات فیزیوتراپی، این گزینه را فعال کن. برای CT Scan و خدمات تک‌مرحله‌ای لازم نیست فعال شود.</div>
+            <div id="recurringReferralBox" class="row g-3">
+                <div class="col-md-3">
+                    <label asp-for="RecurrencePattern" class="form-label"></label>
+                    <select asp-for="RecurrencePattern" class="form-select">
+                        <option value="روزانه">روزانه</option>
+                        <option value="یک روز در میان">یک روز در میان</option>
+                        <option value="هفتگی">هفتگی</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="RecurrenceStartDate" class="form-label"></label>
+                    <input type="text" class="form-control persian-date-input" data-type="date" data-target="RecurrenceStartDate" value="@(Model.RecurrenceStartDate.HasValue ? Model.RecurrenceStartDate.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" />
+                    <input asp-for="RecurrenceStartDate" type="hidden" value="@Model.RecurrenceStartDate.ToIsoDate()" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="RecurrenceEndDate" class="form-label"></label>
+                    <input type="text" class="form-control persian-date-input" data-type="date" data-target="RecurrenceEndDate" value="@(Model.RecurrenceEndDate.HasValue ? Model.RecurrenceEndDate.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۸" autocomplete="off" />
+                    <input asp-for="RecurrenceEndDate" type="hidden" value="@Model.RecurrenceEndDate.ToIsoDate()" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="RecurrenceCount" class="form-label"></label>
+                    <input asp-for="RecurrenceCount" class="form-control" type="number" min="1" placeholder="مثلاً ۵" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Result" class="form-label"></label>
+        <textarea asp-for="Result" class="form-control speech-text" rows="3"></textarea>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const chk = document.getElementById('isRecurringReferral');
+    const box = document.getElementById('recurringReferralBox');
+    if (!chk || !box) return;
+    function syncRecurringReferralBox() {
+        box.classList.toggle('d-none', !chk.checked);
+    }
+    chk.addEventListener('change', syncRecurringReferralBox);
+    syncRecurringReferralBox();
+});
+</script>
+</div>

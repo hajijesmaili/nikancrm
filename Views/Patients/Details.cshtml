@@ -1,0 +1,1006 @@
+@model Patient
+@{
+    ViewData["Title"] = "پرونده بیمار";
+    var latestService = Model.ServiceRecords.OrderByDescending(x => x.ServiceDate).FirstOrDefault();
+    var latestHospital = Model.Hospitalizations.OrderByDescending(x => x.AdmissionDate ?? x.CreatedAt).FirstOrDefault();
+    var latestFollow = Model.FollowUps.OrderByDescending(x => x.FollowUpDate).FirstOrDefault();
+    var latestReferral = Model.Referrals.OrderByDescending(x => x.ReferralDate).FirstOrDefault();
+    var latestHomeCare = Model.HomeCarePlans.OrderByDescending(x => x.StartDate).FirstOrDefault();
+    int selectedAdmissionId = ViewBag.SelectedAdmissionId is int sid ? sid : 0;
+    var selectedAdmission = selectedAdmissionId > 0
+        ? Model.Hospitalizations.FirstOrDefault(x => x.Id == selectedAdmissionId)
+        : latestHospital;
+    var orderedAdmissions = Model.Hospitalizations.OrderByDescending(x => x.AdmissionDate ?? x.CreatedAt).ToList();
+    var primaryContact = Model.Contacts.OrderByDescending(x => x.IsPrimary).ThenBy(x => x.Priority).FirstOrDefault(x => x.IsActive) ?? Model.Contacts.OrderBy(x => x.Priority).FirstOrDefault();
+    var labGroups = Model.LabTests.GroupBy(x => x.TestName).OrderBy(x => x.Key).ToList();
+
+    var timelineItems = new List<PatientTimelineItem>
+    {
+        new PatientTimelineItem
+        {
+            EventDate = Model.CreatedAt,
+            Type = "ورود بیمار",
+            Title = "ثبت بیمار در سامانه",
+            Subtitle = $"منبع ورود: {Model.EntrySource}",
+            Status = Model.NavigationStatus,
+            Icon = "bi-person-plus",
+            Theme = "entry",
+            Url = Url.Action("Details", "Patients", new { id = Model.Id })
+        }
+    };
+
+    foreach (var h in Model.Hospitalizations)
+    {
+        timelineItems.Add(new PatientTimelineItem
+        {
+            EventDate = h.AdmissionDate ?? h.CreatedAt,
+            Type = "بستری",
+            Title = h.HospitalName,
+            Subtitle = $"{(string.IsNullOrWhiteSpace(h.WardName) ? "بخش ثبت نشده" : h.WardName)} | پزشک: {(h.Doctor?.FullName ?? "ثبت نشده")}",
+            Status = h.Status,
+            Icon = "bi-hospital",
+            Theme = "hospital",
+            Url = Url.Action("Edit", "PatientHospitalizations", new { id = h.Id })
+        });
+
+        if (h.DischargeDate.HasValue)
+        {
+            timelineItems.Add(new PatientTimelineItem
+            {
+                EventDate = h.DischargeDate.Value,
+                Type = "ترخیص",
+                Title = h.HospitalName,
+                Subtitle = string.IsNullOrWhiteSpace(h.FinalDiagnosis) ? h.Reason : h.FinalDiagnosis,
+                Status = "ترخیص شده",
+                Icon = "bi-box-arrow-right",
+                Theme = "discharge",
+                Url = Url.Action("Edit", "PatientHospitalizations", new { id = h.Id })
+            });
+        }
+    }
+
+    foreach (var serviceRecord in Model.ServiceRecords)
+    {
+        timelineItems.Add(new PatientTimelineItem
+        {
+            EventDate = serviceRecord.ServiceDate,
+            Type = "خدمت",
+            Title = serviceRecord.MedicalService?.Title ?? "خدمت ثبت‌شده",
+            Subtitle = string.IsNullOrWhiteSpace(serviceRecord.Result) ? serviceRecord.Description : serviceRecord.Result,
+            Status = serviceRecord.Status,
+            Icon = "bi-clipboard2-pulse",
+            Theme = "service",
+            Url = Url.Action("Edit", "PatientServices", new { id = serviceRecord.Id })
+        });
+    }
+
+    foreach (var followUp in Model.FollowUps)
+    {
+        timelineItems.Add(new PatientTimelineItem
+        {
+            EventDate = followUp.FollowUpDate,
+            Type = "فالواپ",
+            Title = followUp.Subject,
+            Subtitle = $"مسئول: {(followUp.AssignedToUser?.FullName ?? "بدون مسئول")}",
+            Status = followUp.Status,
+            Icon = "bi-telephone-outbound",
+            Theme = "follow",
+            Url = Url.Action("Result", "FollowUps", new { id = followUp.Id })
+        });
+    }
+
+    foreach (var referral in Model.Referrals)
+    {
+        timelineItems.Add(new PatientTimelineItem
+        {
+            EventDate = referral.ReferralDate,
+            Type = "ارجاع",
+            Title = referral.DisplayTitle,
+            Subtitle = $"واحد مقصد: {(string.IsNullOrWhiteSpace(referral.DestinationUnit) ? "ثبت نشده" : referral.DestinationUnit)} | اولویت: {referral.Priority}",
+            Status = referral.Status,
+            Icon = "bi-signpost-2",
+            Theme = "referral",
+            Url = Url.Action("Edit", "PatientReferrals", new { id = referral.Id })
+        });
+
+        if (referral.CompletedAt.HasValue)
+        {
+            timelineItems.Add(new PatientTimelineItem
+            {
+                EventDate = referral.CompletedAt.Value,
+                Type = "انجام ارجاع",
+                Title = referral.DisplayTitle,
+                Subtitle = string.IsNullOrWhiteSpace(referral.Result) ? referral.Description : referral.Result,
+                Status = "انجام شد",
+                Icon = "bi-check2-circle",
+                Theme = "done",
+                Url = Url.Action("Edit", "PatientReferrals", new { id = referral.Id })
+            });
+        }
+    }
+
+    foreach (var homeCare in Model.HomeCarePlans)
+    {
+        timelineItems.Add(new PatientTimelineItem
+        {
+            EventDate = homeCare.StartDate,
+            Type = "هوم‌کر",
+            Title = homeCare.DisplayTitle,
+            Subtitle = $"شرکت: {homeCare.CompanyName} | مسئول: {(homeCare.ResponsibleUser?.FullName ?? "بدون مسئول")}",
+            Status = homeCare.Status,
+            Icon = "bi-house-heart",
+            Theme = "homecare",
+            Url = Url.Action("Details", "HomeCarePlans", new { id = homeCare.Id })
+        });
+
+        foreach (var visit in homeCare.Visits)
+        {
+            var visitSubtitle = string.IsNullOrWhiteSpace(visit.NurseReport) ? visit.Description : visit.NurseReport;
+            if (!string.IsNullOrWhiteSpace(visit.PhysicianOrderText))
+            {
+                visitSubtitle = $"{visitSubtitle} | دستور پزشک: {visit.PhysicianOrderText}";
+            }
+
+            timelineItems.Add(new PatientTimelineItem
+            {
+                EventDate = visit.VisitDate,
+                Type = "گزارش پرستار هوم‌کر",
+                Title = homeCare.DisplayTitle,
+                Subtitle = visitSubtitle,
+                Status = visit.PhysicianReviewStatus,
+                Icon = "bi-clipboard2-heart",
+                Theme = "homecare",
+                Url = Url.Action("Details", "HomeCareVisits", new { id = visit.Id })
+            });
+        }
+    }
+
+    foreach (var pr in Model.PrescriptionRequests)
+    {
+        timelineItems.Add(new PatientTimelineItem
+        {
+            EventDate = pr.RequestDate,
+            Type = "درخواست نسخه",
+            Title = pr.Title,
+            Subtitle = $"پرداخت: {pr.PaymentStatus} | کد رهگیری: {(string.IsNullOrWhiteSpace(pr.PrescriptionTrackingCode) ? "ثبت نشده" : pr.PrescriptionTrackingCode)}",
+            Status = pr.Status,
+            Icon = "bi-prescription2",
+            Theme = "prescription",
+            Url = Url.Action("Details", "PrescriptionRequests", new { id = pr.Id })
+        });
+
+        if (pr.PrescribedAt.HasValue)
+        {
+            timelineItems.Add(new PatientTimelineItem
+            {
+                EventDate = pr.PrescribedAt.Value,
+                Type = "ثبت نسخه",
+                Title = "کد رهگیری نسخه ثبت شد",
+                Subtitle = pr.SmsText,
+                Status = pr.SmsStatus,
+                Icon = "bi-send-check",
+                Theme = "prescription",
+                Url = Url.Action("Details", "PrescriptionRequests", new { id = pr.Id })
+            });
+        }
+    }
+
+    if (Model.IsClosed && Model.ClosedAt.HasValue)
+    {
+        timelineItems.Add(new PatientTimelineItem
+        {
+            EventDate = Model.ClosedAt.Value,
+            Type = "پایان راهبری",
+            Title = "بستن پرونده بیمار",
+            Subtitle = string.IsNullOrWhiteSpace(Model.FinalResult) ? Model.CloseReason : Model.FinalResult,
+            Status = "پرونده بسته",
+            Icon = "bi-check-circle",
+            Theme = "closed",
+            Url = Url.Action("Details", "Patients", new { id = Model.Id })
+        });
+    }
+
+    timelineItems = timelineItems.OrderByDescending(x => x.EventDate).ToList();
+}
+
+
+<section class="patient-profile-hero mb-3">
+    <div class="patient-profile-main">
+        <div class="patient-avatar-xl" aria-hidden="true">
+            <i class="bi bi-person-heart"></i>
+        </div>
+        <div class="patient-profile-title">
+            <div class="patient-profile-kicker">
+                <span><i class="bi bi-folder2-open"></i> پرونده بیمار</span>
+                @if (Model.IsIPD)
+                {
+                    <span class="patient-profile-badge ipd">IPD</span>
+                }
+                <span class="patient-profile-badge @(Model.IsClosed ? "closed" : "active")">@(Model.IsClosed ? "پرونده بسته" : "پرونده فعال")</span>
+                @if (Model.IsArchived)
+                {
+                    <span class="patient-profile-badge closed"><i class="bi bi-archive"></i> بایگانی‌شده</span>
+                }
+            </div>
+            <h4>@Model.FullName</h4>
+            <div class="patient-profile-meta">
+                <span><i class="bi bi-telephone"></i> @(primaryContact?.Mobile ?? Model.Mobile ?? "موبایل ثبت نشده")</span>
+                <span><i class="bi bi-person-vcard"></i> @(Model.NationalCode ?? "کد ملی ثبت نشده")</span>
+                <span><i class="bi bi-calendar-plus"></i> ثبت: @Model.CreatedAt.ToPersianDate()</span>
+                <span><i class="bi bi-person-lines-fill"></i> @PersianDateHelper.ToPersianDigits((Model.Contacts?.Count ?? 0).ToString()) مخاطب</span>
+            </div>
+        </div>
+    </div>
+    <div class="patient-profile-actions">
+        <a href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "Patients"))" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت</a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@ViewBag.ReturnUrl" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> ویرایش بیمار</a>
+        <a asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-main"><i class="bi bi-telephone-outbound"></i> فالواپ سریع</a>
+        <a asp-controller="PrescriptionRequests" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString" class="btn btn-outline-primary"><i class="bi bi-prescription2"></i> درخواست نسخه</a>
+        @if (Model.IsArchived)
+        {
+            <form asp-action="Restore" asp-route-id="@Model.Id" asp-route-returnUrl="@ViewBag.ReturnUrl" method="post" class="d-inline" onsubmit="return confirm('این بیمار از بایگانی بازگردانی شود؟');">
+                <button type="submit" class="btn btn-success"><i class="bi bi-arrow-counterclockwise"></i> بازگردانی بیمار</button>
+            </form>
+        }
+        else
+        {
+            <a asp-action="Delete" asp-route-id="@Model.Id" asp-route-returnUrl="@ViewBag.ReturnUrl" class="btn btn-outline-danger"><i class="bi bi-archive"></i> بایگانی / حذف</a>
+        }
+    </div>
+</section>
+@if (Model.IsArchived)
+{
+    <div class="alert alert-secondary rounded-4 border-0 mb-3">
+        <i class="bi bi-archive"></i> این بیمار بایگانی شده است و در لیست بیماران فعال نمایش داده نمی‌شود.
+        @if (Model.ArchivedAt.HasValue)
+        {
+            <span> تاریخ بایگانی: @Model.ArchivedAt.ToPersianDateTime()</span>
+        }
+    </div>
+}
+
+<section class="patient-overview-grid mb-3" aria-label="خلاصه پرونده بیمار">
+    <div class="patient-overview-card primary-contact">
+        <span class="overview-label"><i class="bi bi-telephone-fill"></i> مخاطب اصلی</span>
+        @if (primaryContact != null)
+        {
+            <strong>@primaryContact.FullName</strong>
+            <small>@(primaryContact.Relationship ?? "نسبت ثبت نشده") | <a href="tel:@primaryContact.Mobile">@primaryContact.Mobile</a></small>
+        }
+        else
+        {
+            <strong>ثبت نشده</strong>
+            <small>برای این بیمار مخاطب اصلی ثبت نشده است.</small>
+        }
+    </div>
+    <div class="patient-overview-card">
+        <span class="overview-label"><i class="bi bi-hospital"></i> آخرین بستری</span>
+        <strong>@(latestHospital?.HospitalName ?? "ثبت نشده")</strong>
+        <small>@(latestHospital == null ? "بدون سابقه بستری" : $"{latestHospital.WardName ?? "بخش ثبت نشده"} | {latestHospital.Status}")</small>
+    </div>
+    <div class="patient-overview-card">
+        <span class="overview-label"><i class="bi bi-clipboard2-pulse"></i> آخرین خدمت</span>
+        <strong>@(latestService?.MedicalService?.Title ?? "ثبت نشده")</strong>
+        <small>@(latestService == null ? "خدمتی ثبت نشده" : latestService.ServiceDate.ToPersianDate())</small>
+    </div>
+    <div class="patient-overview-card">
+        <span class="overview-label"><i class="bi bi-telephone-outbound"></i> آخرین فالواپ</span>
+        <strong>@(latestFollow?.Subject ?? "ثبت نشده")</strong>
+        <small>@(latestFollow == null ? "فالواپی ثبت نشده" : $"{latestFollow.Status} | {latestFollow.FollowUpDate.ToPersianDate()}")</small>
+    </div>
+</section>
+
+<section class="admission-context-card mb-3 @(selectedAdmission == null ? "empty" : "")">
+    <div class="admission-context-icon"><i class="bi bi-hospital"></i></div>
+    <div class="admission-context-body">
+        <span class="context-eyebrow">بستری انتخاب‌شده</span>
+        @if (selectedAdmission == null)
+        {
+            <strong>برای این بیمار هنوز بستری ثبت نشده است</strong>
+            <small>بعد از ثبت بستری، اطلاعات مرتبط با همان بستری در اینجا نمایش داده می‌شود.</small>
+        }
+        else
+        {
+            <strong>@selectedAdmission.HospitalName</strong>
+            <div class="admission-context-meta">
+                <span><i class="bi bi-building"></i> @(selectedAdmission.WardName ?? "بخش ثبت نشده")</span>
+                <span><i class="bi bi-person-badge"></i> @(selectedAdmission.Doctor?.FullName ?? "پزشک ثبت نشده")</span>
+                <span><i class="bi bi-calendar-event"></i> @selectedAdmission.AdmissionDate.ToPersianDate()</span>
+                <span><i class="bi bi-activity"></i> @selectedAdmission.Status</span>
+            </div>
+        }
+    </div>
+    <div class="admission-context-actions">
+        @if (orderedAdmissions.Any())
+        {
+            <div class="dropdown">
+                <button class="btn btn-context-select dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    تغییر بستری
+                </button>
+                <ul class="dropdown-menu admission-context-menu">
+                    @foreach (var h in orderedAdmissions)
+                    {
+                        var isActiveAdmission = selectedAdmission != null && h.Id == selectedAdmission.Id;
+                        <li>
+                            <a class="dropdown-item @(isActiveAdmission ? "active" : "")" href="@Url.Action("Details", "Patients", new { id = Model.Id, admissionId = h.Id, returnUrl = ViewBag.ReturnUrl })">
+                                <span class="admission-menu-title">@h.HospitalName</span>
+                                <small>@(h.WardName ?? "بخش ثبت نشده") - @h.AdmissionDate.ToPersianDate() - @h.Status</small>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        <a asp-controller="PatientHospitalizations" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-context-add"><i class="bi bi-plus-lg"></i> ثبت بستری</a>
+    </div>
+</section>
+<div class="patient-record-command-clean mb-3">
+    <div class="patient-record-command-head patient-record-command-head-simple">
+        <div>
+            <span class="command-eyebrow"><i class="bi bi-folder2-open"></i> پرونده بیمار</span>
+            <strong>بخش‌های پرونده</strong>
+            <small class="text-muted d-block mt-1">هر بخش را باز کن یا از دکمه زیر آن ثبت سریع انجام بده.</small>
+        </div>
+    </div>
+
+    <div class="patient-sections-grid" role="tablist" aria-label="بخش‌های پرونده بیمار">
+        <div class="patient-section-card theme-hospital">
+            <button class="patient-section-main active" data-bs-toggle="pill" data-bs-target="#hospitalizations" type="button" role="tab" title="سوابق بستری">
+                <i class="bi bi-hospital"></i><span>بستری</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="PatientHospitalizations" asp-action="Create" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>ثبت بستری</span></a>
+        </div>
+
+        <div class="patient-section-card theme-history">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#history" type="button" role="tab" title="شرح حال">
+                <i class="bi bi-journal-medical"></i><span>شرح حال</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="PatientMedicalHistories" asp-action="Edit" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>ثبت / ویرایش</span></a>
+        </div>
+
+        <div class="patient-section-card theme-summary">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#summary" type="button" role="tab" title="خلاصه پرونده">
+                <i class="bi bi-card-text"></i><span>خلاصه پرونده</span>
+            </button>
+            <a class="patient-section-quick" asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString" asp-route-focus="description" asp-fragment="PatientDescription" title="ثبت / ویرایش توضیحات"><i class="bi bi-plus-lg"></i><span>ثبت توضیحات</span></a>
+        </div>
+
+        <div class="patient-section-card theme-service">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#services" type="button" role="tab" title="خدمات انجام‌شده">
+                <i class="bi bi-clipboard2-pulse"></i><span>خدمات</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="PatientServices" asp-action="Create" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>ثبت خدمت</span></a>
+        </div>
+
+        <div class="patient-section-card theme-follow">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#followups" type="button" role="tab" title="فالواپ‌ها">
+                <i class="bi bi-telephone-outbound"></i><span>فالواپ</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>ثبت فالواپ</span></a>
+        </div>
+
+        <div class="patient-section-card theme-prescription">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#prescriptions" type="button" role="tab" title="درخواست‌های نسخه">
+                <i class="bi bi-prescription2"></i><span>نسخه</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="PrescriptionRequests" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString"><i class="bi bi-plus-lg"></i><span>درخواست نسخه</span></a>
+        </div>
+
+        <div class="patient-section-card theme-route">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#carepath" type="button" role="tab" title="مسیر درمان">
+                <i class="bi bi-signpost-split"></i><span>مسیر درمان</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="PatientReferrals" asp-action="Create" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>ثبت ارجاع</span></a>
+        </div>
+
+        <div class="patient-section-card theme-map">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#flowmap" type="button" role="tab" title="نقشه مسیر">
+                <i class="bi bi-diagram-3"></i><span>نقشه مسیر</span>
+            </button>
+            <button class="patient-section-quick neutral" data-bs-toggle="pill" data-bs-target="#flowmap" type="button"><i class="bi bi-eye"></i><span>مشاهده</span></button>
+        </div>
+
+        <div class="patient-section-card theme-timeline">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#timeline" type="button" role="tab" title="تایم‌لاین درمان">
+                <i class="bi bi-clock-history"></i><span>تایم‌لاین</span>
+            </button>
+            <button class="patient-section-quick neutral" data-bs-toggle="pill" data-bs-target="#timeline" type="button"><i class="bi bi-eye"></i><span>مشاهده</span></button>
+        </div>
+
+        <div class="patient-section-card theme-files">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#files" type="button" role="tab" title="فایل‌های پرونده">
+                <i class="bi bi-paperclip"></i><span>فایل‌ها</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="PatientFiles" asp-action="Create" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>افزودن فایل</span></a>
+        </div>
+
+        <div class="patient-section-card theme-lab">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#labs" type="button" role="tab" title="آزمایش‌ها">
+                <i class="bi bi-activity"></i><span>آزمایش</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="PatientLabTests" asp-action="Create" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>ثبت آزمایش</span></a>
+        </div>
+
+        <div class="patient-section-card theme-homecare">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#homecare" type="button" role="tab" title="هوم‌کر">
+                <i class="bi bi-house-heart"></i><span>هوم‌کر</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="HomeCarePlans" asp-action="Create" asp-route-patientId="@Model.Id"><i class="bi bi-plus-lg"></i><span>ثبت هوم‌کر</span></a>
+        </div>
+
+        <div class="patient-section-card theme-appointment">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#appointments" type="button" role="tab" title="نوبت‌ها">
+                <i class="bi bi-calendar-check"></i><span>نوبت‌ها</span>
+            </button>
+            <button class="patient-section-quick neutral" data-bs-toggle="pill" data-bs-target="#appointments" type="button"><i class="bi bi-eye"></i><span>مشاهده</span></button>
+        </div>
+
+        <div class="patient-section-card theme-source">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#source" type="button" role="tab" title="معرف و منبع ورود">
+                <i class="bi bi-wallet2"></i><span>معرف</span>
+            </button>
+            <a class="patient-section-quick" asp-controller="ReferrerPayments" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-referrerId="@(selectedAdmission?.ReferrerId ?? Model.ReferrerId)" asp-route-hospitalizationId="@(selectedAdmission?.Id)"><i class="bi bi-plus-lg"></i><span>پرداخت معرف</span></a>
+        </div>
+
+
+
+        <div class="patient-section-card theme-contact">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#contacts" type="button" role="tab" title="مخاطبین بیمار">
+                <i class="bi bi-person-lines-fill"></i><span>مخاطبین</span>
+            </button>
+            <a class="patient-section-quick" asp-action="CreateContact" asp-route-patientId="@Model.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString"><i class="bi bi-plus-lg"></i><span>ثبت مخاطب</span></a>
+        </div>
+
+        <div class="patient-section-card theme-activity">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#activity" type="button" role="tab" title="تاریخچه عملیات">
+                <i class="bi bi-clock-history"></i><span>تاریخچه</span>
+            </button>
+            <button class="patient-section-quick neutral" data-bs-toggle="pill" data-bs-target="#activity" type="button"><i class="bi bi-eye"></i><span>مشاهده</span></button>
+        </div>
+
+        <div class="patient-section-card theme-danger">
+            <button class="patient-section-main" data-bs-toggle="pill" data-bs-target="#closecase" type="button" role="tab" title="بستن پرونده">
+                <i class="bi bi-x-octagon"></i><span>بستن پرونده</span>
+            </button>
+            <button class="patient-section-quick neutral danger" data-bs-toggle="pill" data-bs-target="#closecase" type="button"><i class="bi bi-exclamation-circle"></i><span>اقدام</span></button>
+        </div>
+    </div>
+</div>
+
+<div class="tab-content">
+    <div class="tab-pane fade" id="summary">
+        <div class="row g-3">
+            <div class="col-lg-4">
+                <div class="panel h-100">
+                    <h5 class="panel-title">اطلاعات بیمار</h5>
+                    <div class="primary-contact-tile mb-3">
+                        <span><i class="bi bi-telephone-fill"></i> مخاطب اصلی</span>
+                        @if (primaryContact != null)
+                        {
+                            <strong>@primaryContact.FullName</strong>
+                            <small>@(primaryContact.Relationship ?? "-") | <a href="tel:@primaryContact.Mobile">@primaryContact.Mobile</a></small>
+                        }
+                        else
+                        {
+                            <strong>ثبت نشده</strong>
+                            <small>برای این بیمار مخاطبی ثبت نشده است.</small>
+                        }
+                    </div>
+                    <p><b>جنسیت:</b> @Model.Gender</p>
+                    <p><b>تاریخ تولد:</b> @Model.BirthDate.ToPersianDate()</p>
+                    <p><b>تاریخ ثبت:</b> @Model.CreatedAt.ToPersianDateTime()</p>
+                    <p><b>آدرس:</b> @Model.Address</p>
+                    <p><b>وضعیت راهبری:</b> <span class="nav-status-badge">@Model.NavigationStatus</span></p>
+                    <p><b>مسئول اصلی:</b> @(Model.NavigatorUser?.FullName ?? "ثبت نشده")</p>
+                    <p><b>منبع ورود:</b> @Model.EntrySource</p>
+                    <p><b>معرف:</b> @(Model.Referrer?.FullName ?? "ثبت نشده")</p>
+                    <p><b>توضیحات / خلاصه پرونده:</b> @(string.IsNullOrWhiteSpace(Model.Description) ? "ثبت نشده" : Model.Description)</p>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="panel mb-3">
+                    <h5 class="panel-title">خلاصه سریع پرونده</h5>
+                    <div class="record-summary">
+                        <div><strong>@PersianDateHelper.ToPersianDigits(Model.ServiceRecords.Count)</strong><span>خدمت</span></div>
+                        <div><strong>@PersianDateHelper.ToPersianDigits(Model.Hospitalizations.Count)</strong><span>بستری</span></div>
+                        <div><strong>@PersianDateHelper.ToPersianDigits(Model.LabTests.Count)</strong><span>آزمایش</span></div>
+                        <div><strong>@PersianDateHelper.ToPersianDigits(Model.Referrals.Count)</strong><span>ارجاع</span></div>
+                        <div><strong>@PersianDateHelper.ToPersianDigits(Model.HomeCarePlans.Count)</strong><span>هوم‌کر</span></div>
+                        <div><strong>@PersianDateHelper.ToPersianDigits(Model.FollowUps.Count)</strong><span>فالواپ</span></div>
+                    </div>
+                </div>
+                <div class="panel mb-3">
+                    <h5 class="panel-title">آخرین وضعیت‌ها</h5>
+                    <div class="summary-list">
+                        <div><b>آخرین خدمت:</b> @(latestService?.MedicalService?.Title ?? "ثبت نشده") @if(latestService!=null){<span>- @latestService.ServiceDate.ToPersianDate()</span>}</div>
+                        <div><b>آخرین بستری:</b> @(latestHospital?.HospitalName ?? "ثبت نشده") @if(latestHospital!=null){<span>- @latestHospital.Status</span>}</div>
+                        <div><b>آخرین ارجاع:</b> @(latestReferral?.DisplayTitle ?? "ثبت نشده") @if(latestReferral!=null){<span>- @latestReferral.Status</span>}</div>
+                        <div><b>آخرین هوم‌کر:</b> @(latestHomeCare?.DisplayTitle ?? "ثبت نشده") @if(latestHomeCare!=null){<span>- @latestHomeCare.Status</span>}</div>
+                        <div><b>آخرین فالواپ:</b> @(latestFollow?.Subject ?? "ثبت نشده") @if(latestFollow!=null){<span>- @latestFollow.FollowUpDate.ToPersianDate()</span>}</div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                        <h5 class="panel-title m-0">توضیحات / خلاصه پرونده</h5>
+                        <a asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString" asp-route-focus="description" asp-fragment="PatientDescription" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-lg"></i> ثبت / ویرایش توضیحات
+                        </a>
+                    </div>
+                    @if (string.IsNullOrWhiteSpace(Model.Description))
+                    {
+                        @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel
+                        {
+                            Icon = "bi-card-text",
+                            Title = "هنوز خلاصه پرونده ثبت نشده است",
+                            Description = "پزشک یا کاربر مجاز می‌تواند خلاصه متنی پرونده، جمع‌بندی بستری‌ها و نکات مهم پیگیری را در بخش ویرایش بیمار ثبت کند.",
+                            ActionText = "ثبت خلاصه پرونده",
+                            ActionUrl = Url.Action("Edit", "Patients", new { id = Model.Id, returnUrl = Context.Request.Path + Context.Request.QueryString, focus = "description" }) + "#PatientDescription"
+                        })
+                    }
+                    else
+                    {
+                        <div class="summary-list patient-summary-note-display">
+                            <div>@Model.Description</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="history">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <h5 class="panel-title m-0">شرح حال بیمار</h5>
+                <a asp-controller="PatientMedicalHistories" asp-action="Edit" asp-route-patientId="@Model.Id" class="btn btn-main btn-sm">ثبت / ویرایش شرح حال</a>
+            </div>
+            @if (Model.MedicalHistory == null)
+            {
+                <div class="empty-state">هنوز شرح حال برای این بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="medical-history-grid">
+                    <div><b>شکایت اصلی</b><p>@Model.MedicalHistory.ChiefComplaint</p></div>
+                    <div><b>شرح حال بیماری فعلی</b><p>@Model.MedicalHistory.PresentIllness</p></div>
+                    <div><b>سوابق بیماری قبلی</b><p>@Model.MedicalHistory.PastMedicalHistory</p></div>
+                    <div><b>داروهای مصرفی</b><p>@Model.MedicalHistory.Medications</p></div>
+                    <div><b>حساسیت دارویی</b><p>@Model.MedicalHistory.Allergies</p></div>
+                    <div><b>سابقه جراحی</b><p>@Model.MedicalHistory.SurgicalHistory</p></div>
+                    <div class="full"><b>یادداشت پزشک</b><p>@Model.MedicalHistory.DoctorNote</p></div>
+                </div>
+            }
+        </div>
+    </div>
+
+
+    <div class="tab-pane fade" id="carepath">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <h5 class="panel-title m-0">مسیر درمان و ارجاعات بیمار</h5>
+                <a asp-controller="PatientReferrals" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-sm btn-main">+ ثبت ارجاع</a>
+            </div>
+            @if (!Model.Referrals.Any())
+            {
+                <div class="empty-state">هنوز مسیر درمانی برای این بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="referral-list">
+                @foreach (var r in Model.Referrals.OrderByDescending(x => x.ReferralDate))
+                {
+                    <div class="referral-card">
+                        <div class="d-flex justify-content-between gap-2 flex-wrap">
+                            <div>
+                                <strong>@r.DisplayTitle</strong>
+                                <p>@r.ReferralDate.ToPersianDateTime() - واحد مقصد: @(r.DestinationUnit ?? "ثبت نشده")</p>
+                                <p>مسئول انجام: @(r.AssignedToUser?.FullName ?? "بدون مسئول") | اولویت: @r.Priority</p>
+                            </div>
+                            <span class="badge bg-light text-dark align-self-start">@r.Status</span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(r.Description)) { <p class="mt-2">@r.Description</p> }
+                        @if (!string.IsNullOrWhiteSpace(r.Result)) { <p class="mt-2"><b>نتیجه:</b> @r.Result</p> }
+                        <div class="mt-2 d-flex gap-2 flex-wrap">
+                            <a asp-controller="PatientReferrals" asp-action="Result" asp-route-id="@r.Id" class="btn btn-sm btn-main">ثبت نتیجه ارجاع</a>
+                            <a asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-referralId="@r.Id" class="btn btn-sm btn-light">ثبت فالواپ مرتبط</a>
+                            @if ((r.ReferralType ?? "").Contains("منزل") || (r.ReferralType ?? "").Contains("هوم") || (r.DestinationUnit ?? "").Contains("منزل") || (r.DestinationUnit ?? "").Contains("پرستاری"))
+                            {
+                                <a asp-controller="HomeCarePlans" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-referralId="@r.Id" class="btn btn-sm btn-light">شروع هوم‌کر</a>
+                            }
+                            <a asp-controller="PatientReferrals" asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">ویرایش</a>
+                        </div>
+                        @if (r.FollowUps.Any())
+                        {
+                            <div class="mt-3 referral-followups">
+                                <b>فالواپ‌های این ارجاع</b>
+                                @foreach (var f in r.FollowUps.OrderByDescending(x => x.FollowUpDate).Take(4))
+                                {
+                                    <div class="small mt-1">@f.FollowUpDate.ToPersianDateTime() - @f.Subject - @f.Status - مسئول: @(f.AssignedToUser?.FullName ?? "بدون مسئول")</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                </div>
+            }
+        </div>
+    </div>
+
+
+
+    <div class="tab-pane fade" id="flowmap">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <h5 class="panel-title m-0">نقشه دیاگرامی مسیر راهبری بیمار</h5>
+                <a asp-controller="PatientReferrals" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-sm btn-main">+ مسیر جدید</a>
+            </div>
+            <div class="care-flow-map">
+                <div class="flow-node done"><i class="bi bi-person-plus"></i><strong>ورود بیمار</strong><span>@Model.CreatedAt.ToPersianDate()</span></div>
+                <div class="flow-line"></div>
+                <div class="flow-node @(Model.MedicalHistory != null ? "done" : "waiting")"><i class="bi bi-clipboard-pulse"></i><strong>ارزیابی / شرح حال</strong><span>@(Model.MedicalHistory != null ? "ثبت شده" : "در انتظار")</span></div>
+                @if (Model.Referrals.Any())
+                {
+                    <div class="flow-branches">
+                        @foreach (var r in Model.Referrals.OrderBy(x => x.ReferralDate))
+                        {
+                            var statusClass = r.Status == "انجام شد" ? "done" : r.Priority == "فوری" || r.Status.Contains("نیاز") ? "danger" : r.Status.Contains("در حال") ? "progress" : "waiting";
+                            <a asp-controller="PatientReferrals" asp-action="Result" asp-route-id="@r.Id" class="flow-node @statusClass">
+                                <i class="bi bi-signpost-split"></i>
+                                <strong>@r.ReferralType</strong>
+                                <span>@r.Status</span>
+                                <small>@(r.AssignedToUser?.FullName ?? "بدون مسئول")</small>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">برای نمایش نقشه، ابتدا یک مسیر درمان / ارجاع ثبت کن.</div>
+                }
+                @if (Model.HomeCarePlans.Any())
+                {
+                    <div class="flow-line"></div>
+                    <div class="flow-branches homecare-flow">
+                        @foreach (var h in Model.HomeCarePlans.OrderBy(x => x.StartDate))
+                        {
+                            <a asp-controller="HomeCarePlans" asp-action="Details" asp-route-id="@h.Id" class="flow-node progress">
+                                <i class="bi bi-house-heart"></i><strong>@h.HomeCareType</strong><span>@h.Status</span><small>@h.CompanyName</small>
+                            </a>
+                        }
+                    </div>
+                }
+                <div class="flow-line"></div>
+                <div class="flow-node @(Model.IsClosed ? "done" : "waiting")"><i class="bi bi-check-circle"></i><strong>پایان راهبری</strong><span>@(Model.IsClosed ? Model.ClosedAt.ToPersianDate() : "باز")</span></div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="tab-pane fade" id="prescriptions">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <div>
+                    <h5 class="panel-title m-0">درخواست‌های نسخه</h5>
+                    <small class="text-muted">نسخه‌های درخواست‌شده از فالواپ یا پرونده بیمار، همراه با وضعیت پرداخت و کد رهگیری</small>
+                </div>
+                <a asp-controller="PrescriptionRequests" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString" class="btn btn-sm btn-main"><i class="bi bi-plus-lg"></i> درخواست نسخه</a>
+            </div>
+            @if (!Model.PrescriptionRequests.Any())
+            {
+                @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel { Icon = "bi-prescription2", Title = "هنوز درخواست نسخه‌ای برای این بیمار ثبت نشده است", Description = "از این بخش می‌توانی درخواست نسخه را ثبت و مبلغ، پرداخت کارت به کارت و کد رهگیری را مدیریت کنی." })
+            }
+            else
+            {
+                <div class="table-responsive-mobile">
+                    <table class="table nikan-table">
+                        <thead>
+                            <tr>
+                                <th>تاریخ</th>
+                                <th>منبع</th>
+                                <th>مبلغ</th>
+                                <th>پرداخت</th>
+                                <th>کد رهگیری</th>
+                                <th>پیامک</th>
+                                <th class="action-cell-header">عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var pr in Model.PrescriptionRequests.OrderByDescending(x => x.RequestDate))
+                        {
+                            <tr>
+                                <td>@pr.RequestDate.ToPersianDateTime()</td>
+                                <td>@pr.RequestSource</td>
+                                <td>@PersianDateHelper.ToPersianDigits(pr.Amount.ToString("N0")) ریال</td>
+                                <td><span class="status-badge @(pr.PaymentStatus == "پرداخت شد" ? "status-done" : "status-pending")">@pr.PaymentStatus</span></td>
+                                <td>@(string.IsNullOrWhiteSpace(pr.PrescriptionTrackingCode) ? "ثبت نشده" : PersianDateHelper.ToPersianDigits(pr.PrescriptionTrackingCode))</td>
+                                <td><span class="status-badge @(pr.SmsStatus == "ارسال شد" ? "status-done" : "status-pending")">@pr.SmsStatus</span></td>
+                                <td class="action-cell list-action-cell">
+                                    <div class="patient-icon-actions list-icon-actions">
+                                        <a asp-controller="PrescriptionRequests" asp-action="Details" asp-route-id="@pr.Id" class="patient-action-icon primary" title="جزئیات"><i class="bi bi-eye"></i></a>
+                                        <a asp-controller="PrescriptionRequests" asp-action="Edit" asp-route-id="@pr.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString" class="patient-action-icon success" title="ویرایش"><i class="bi bi-pencil-square"></i></a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="timeline">
+        <div class="panel patient-timeline-panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <div>
+                    <h5 class="panel-title m-0">تایم‌لاین مسیر درمان</h5>
+                    <small class="text-muted">نمای تجمیعی بستری، خدمات، فالواپ، ارجاعات و هوم‌کر بیمار</small>
+                </div>
+                <span class="timeline-count-badge">@PersianDateHelper.ToPersianDigits(timelineItems.Count.ToString()) رویداد</span>
+            </div>
+
+            @if (!timelineItems.Any())
+            {
+                @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel { Icon = "bi-clock-history", Title = "هنوز رویدادی در مسیر درمان ثبت نشده است", Description = "پس از ثبت بستری، خدمت، فالواپ یا ارجاع، رویدادها در این بخش نمایش داده می‌شوند." })
+            }
+            else
+            {
+                <div class="patient-timeline-list">
+                    @foreach (var item in timelineItems)
+                    {
+                        <div class="patient-timeline-item timeline-theme-@item.Theme">
+                            <div class="patient-timeline-marker">
+                                <i class="bi @item.Icon"></i>
+                            </div>
+                            <div class="patient-timeline-content">
+                                <div class="patient-timeline-head">
+                                    <div>
+                                        <span class="patient-timeline-type">@item.Type</span>
+                                        <h6>@item.Title</h6>
+                                    </div>
+                                    <time>@item.EventDate.ToPersianDateTime()</time>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(item.Subtitle))
+                                {
+                                    <p>@item.Subtitle</p>
+                                }
+                                <div class="patient-timeline-footer">
+                                    @if (!string.IsNullOrWhiteSpace(item.Status))
+                                    {
+                                        <span class="timeline-status-pill">@item.Status</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Url))
+                                    {
+                                        <a href="@item.Url" class="timeline-link">مشاهده / ویرایش</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="homecare">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <h5 class="panel-title m-0">هوم‌کر / مراقبت در منزل</h5>
+                <a asp-controller="HomeCarePlans" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-sm btn-main">+ ثبت هوم‌کر</a>
+            </div>
+            @if (!Model.HomeCarePlans.Any())
+            {
+                <div class="empty-state">هنوز برنامه هوم‌کر برای این بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="referral-list">
+                @foreach (var h in Model.HomeCarePlans.OrderByDescending(x => x.StartDate))
+                {
+                    var lastHomeVisit = h.Visits.OrderByDescending(x => x.VisitDate).FirstOrDefault();
+                    <div class="referral-card">
+                        <div class="d-flex justify-content-between gap-2 flex-wrap">
+                            <div>
+                                <strong>@h.DisplayTitle</strong>
+                                <p>شرکت: @h.CompanyName</p>
+                                <p>مسئول داخلی: @(h.ResponsibleUser?.FullName ?? "بدون مسئول") | شروع: @h.StartDate.ToPersianDate()</p>
+                            </div>
+                            <span class="badge bg-light text-dark align-self-start">@h.Status</span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(h.CareNeeds)) { <p class="mt-2"><b>نیاز بیمار:</b> @h.CareNeeds</p> }
+                        @if (!string.IsNullOrWhiteSpace(h.Warnings)) { <p class="mt-2 text-danger"><b>هشدار:</b> @h.Warnings</p> }
+                        @if (lastHomeVisit != null) { <p class="mt-2"><b>آخرین گزارش:</b> @lastHomeVisit.VisitDate.ToPersianDateTime() - @lastHomeVisit.Status - @lastHomeVisit.NurseReport</p> }
+                        <div class="mt-2 d-flex gap-2 flex-wrap">
+                            <a asp-controller="HomeCarePlans" asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-main">جزئیات</a>
+                            <a asp-controller="HomeCareVisits" asp-action="Create" asp-route-planId="@h.Id" class="btn btn-sm btn-light">ثبت گزارش مراجعه</a>
+                            <a asp-controller="HomeCarePlans" asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">ویرایش</a>
+                        </div>
+                    </div>
+                }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="labs">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <h5 class="panel-title m-0">ترند آزمایشات بیمار</h5>
+                <a asp-controller="PatientLabTests" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-main btn-sm">+ ثبت آزمایش</a>
+            </div>
+            @if (!Model.LabTests.Any())
+            {
+                <div class="empty-state">هنوز آزمایشی برای این بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="lab-trend-list">
+                    @foreach (var group in labGroups)
+                    {
+                        var ordered = group.OrderBy(x => x.TestDate).ToList();
+                        <div class="lab-trend-card">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>@group.Key</strong>
+                                <small>@PersianDateHelper.ToPersianDigits(group.Count()) رکورد</small>
+                            </div>
+                            <div class="lab-points">
+                                @foreach (var lab in ordered)
+                                {
+                                    <a asp-controller="PatientLabTests" asp-action="Edit" asp-route-id="@lab.Id" class="lab-point" title="ویرایش">
+                                        <span>@lab.TestDate.ToPersianDate()</span>
+                                        <b>@PersianDateHelper.ToPersianDigits(lab.Value) @lab.Unit</b>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="services">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <h5 class="panel-title m-0">خدمات انجام‌شده در مسیر درمان</h5>
+                <a asp-controller="PatientServices" asp-action="Create" asp-route-patientId="@Model.Id" class="patient-action-icon service" title="ثبت خدمت" data-bs-toggle="tooltip"><i class="bi bi-plus-lg"></i></a>
+            </div>
+            @if (!Model.ServiceRecords.Any()) { <div class="empty-state">هنوز خدمتی برای این بیمار ثبت نشده است.</div> }
+            else
+            {
+                <div class="service-timeline">
+                    @foreach (var s in Model.ServiceRecords.OrderByDescending(x => x.ServiceDate))
+                    {
+                        <div class="service-record-card service-record-card-polished">
+                            <div class="service-record-main">
+                                <strong>@s.MedicalService?.Title</strong>
+                                <p>@s.ServiceDate.ToPersianDateTime() - @s.Status</p>
+                                @if(!string.IsNullOrWhiteSpace(s.Result)){<small>@s.Result</small>}
+                                @if(!string.IsNullOrWhiteSpace(s.ServiceProviderName) || !string.IsNullOrWhiteSpace(s.ServiceLocation) || !string.IsNullOrWhiteSpace(s.PrivateNurseName))
+                                {
+                                    <div class="private-nurse-inline-card mt-2">
+                                        @if(!string.IsNullOrWhiteSpace(s.ServiceProviderName)){<span><i class="bi bi-person-badge"></i> ارائه‌دهنده: <b>@s.ServiceProviderName</b></span>}
+                                        @if(!string.IsNullOrWhiteSpace(s.PrivateNurseName)){<span><i class="bi bi-person-heart"></i> پرستار خصوصی: <b>@s.PrivateNurseName</b></span>}
+                                        @if(!string.IsNullOrWhiteSpace(s.ServiceLocation))
+                                        {
+                                            <span>محل خدمت: @s.ServiceLocation</span>
+                                            @if(s.ServiceLocation == "سایر" && !string.IsNullOrWhiteSpace(s.ServiceLocationOther)){<span>@s.ServiceLocationOther</span>}
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="service-record-actions service-record-icon-actions">
+                                @if (s.Price.HasValue && s.Price.Value > 0)
+                                {
+                                    <span class="service-price-badge" title="مبلغ خدمت" data-bs-toggle="tooltip">@PersianDateHelper.ToPersianDigits(s.Price.Value.ToString("N0")) ریال</span>
+                                }
+                                <a asp-controller="PatientServices" asp-action="Edit" asp-route-id="@s.Id" class="patient-action-icon service" title="ویرایش خدمت" data-bs-toggle="tooltip"><i class="bi bi-pencil-square"></i></a>
+                                <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.Id" class="patient-action-icon files" title="پرونده بیمار" data-bs-toggle="tooltip"><i class="bi bi-folder2-open"></i></a>
+                                <a asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@Model.Id" class="patient-action-icon follow" title="ثبت فالواپ مرتبط" data-bs-toggle="tooltip"><i class="bi bi-telephone-outbound"></i></a>
+                                <a asp-controller="PatientServices" asp-action="Delete" asp-route-id="@s.Id" class="patient-action-icon danger service-delete-action" title="حذف خدمت" data-bs-toggle="tooltip"><i class="bi bi-trash"></i></a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade show active" id="hospitalizations">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap"><h5 class="panel-title m-0">سوابق بستری</h5><a asp-controller="PatientHospitalizations" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-sm btn-main">+ ثبت سابقه بستری</a></div>
+            @if (!Model.Hospitalizations.Any()) { <div class="empty-state">هنوز سابقه بستری برای این بیمار ثبت نشده است.</div> }
+            else { <div class="table-responsive-mobile"><table class="table"><thead><tr><th>بیمارستان</th><th>بخش</th><th>پزشک</th><th>معرف بستری</th><th>تاریخ بستری</th><th>ترخیص</th><th>وضعیت</th><th class="hospitalization-actions-head">عملیات</th></tr></thead><tbody>@foreach(var h in Model.Hospitalizations.OrderByDescending(x => x.AdmissionDate ?? x.CreatedAt)){<tr><td><b>@h.HospitalName</b><div class="text-muted small">@h.Reason</div></td><td>@h.WardName</td><td>@h.Doctor?.FullName</td><td>@(h.Referrer?.FullName ?? "-")<div class="text-muted small">@(h.EntrySource ?? "")</div></td><td>@h.AdmissionDate.ToPersianDate()</td><td>@h.DischargeDate.ToPersianDate()</td><td><span class="badge bg-light text-dark">@h.Status</span></td><td class="action-cell hospitalization-actions-cell"><div class="hospitalization-actions"><a asp-controller="PatientHospitalizations" asp-action="Edit" asp-route-id="@h.Id" class="patient-action-icon success" title="ویرایش بستری" data-tooltip="ویرایش بستری" data-bs-toggle="tooltip"><i class="bi bi-pencil-square"></i></a><a asp-controller="ReferrerPayments" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-referrerId="@h.ReferrerId" asp-route-hospitalizationId="@h.Id" class="patient-action-icon payment" title="پرداخت معرف این بستری" data-tooltip="پرداخت معرف این بستری" data-bs-toggle="tooltip"><i class="bi bi-credit-card-2-front"></i></a><a asp-controller="PatientHospitalizations" asp-action="Delete" asp-route-id="@h.Id" class="patient-action-icon danger hospitalization-delete-action" title="حذف بستری" data-tooltip="حذف بستری" data-bs-toggle="tooltip"><i class="bi bi-trash"></i></a></div></td></tr>}</tbody></table></div> }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="appointments">
+        <div class="panel"><h5 class="panel-title">نوبت‌ها</h5><div class="table-responsive-mobile"><table class="table"><thead><tr><th>تاریخ</th><th>پزشک</th><th>خدمت</th><th>وضعیت</th></tr></thead><tbody>@foreach (var a in Model.Appointments.OrderByDescending(x => x.AppointmentDate)){<tr><td>@a.AppointmentDate.ToPersianDateTime()</td><td>@a.Doctor?.FullName</td><td>@a.MedicalService?.Title</td><td>@a.Status</td></tr>}</tbody></table></div></div>
+    </div>
+
+    <div class="tab-pane fade" id="followups">
+        <div class="panel"><div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap"><h5 class="panel-title m-0">فالواپ / فالواپ‌ها</h5><a asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-sm btn-main">+ ثبت فالواپ</a></div>@if(!Model.FollowUps.Any()){<div class="empty-state">هنوز فالواپ برای این بیمار ثبت نشده است.</div>}@foreach (var f in Model.FollowUps.OrderByDescending(x => x.FollowUpDate)){<div class="follow-item"><strong>@f.Subject</strong><p>@f.FollowUpDate.ToPersianDateTime() - @f.Status</p><p>مسئول: @(f.AssignedToUser?.FullName ?? "بدون مسئول")</p><p>ارجاع: @(f.PatientReferral?.DisplayTitle ?? "عمومی")</p>@if(!string.IsNullOrWhiteSpace(f.Result)){<p>نتیجه: @f.Result</p>}<div class="mt-2 d-flex gap-2"><a asp-controller="FollowUps" asp-action="Result" asp-route-id="@f.Id" class="btn btn-sm btn-main">درج نتیجه</a><a asp-controller="FollowUps" asp-action="Edit" asp-route-id="@f.Id" class="btn btn-sm btn-outline-primary">ویرایش</a></div></div>}</div>
+    </div>
+
+    <div class="tab-pane fade" id="files">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap"><h5 class="panel-title m-0">فایل‌ها و مدارک بیمار</h5><a asp-controller="PatientFiles" asp-action="Create" asp-route-patientId="@Model.Id" class="btn btn-sm btn-main">+ آپلود مدرک</a></div>
+            @if(!Model.Files.Any()){<div class="empty-state">هنوز مدرکی برای این بیمار بارگذاری نشده است.</div>}
+            <div class="file-grid">@foreach(var file in Model.Files.OrderByDescending(x=>x.CreatedAt)){<div class="file-card"><i class="bi bi-file-earmark-medical"></i><div><strong>@file.Title</strong><p>@file.FileCategory - @file.CreatedAt.ToPersianDateTime()</p><small>@file.Description</small></div><div class="d-flex gap-2 mt-2"><a href="@file.FilePath" target="_blank" class="btn btn-sm btn-main">مشاهده</a><a asp-controller="PatientFiles" asp-action="Delete" asp-route-id="@file.Id" class="btn btn-sm btn-outline-danger">حذف</a></div></div>}</div>
+        </div>
+    </div>
+
+
+    <div class="tab-pane fade" id="contacts">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                <h5 class="panel-title m-0">مخاطبین بیمار</h5>
+                <a asp-action="CreateContact" asp-route-patientId="@Model.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString" class="btn btn-sm btn-main">+ افزودن مخاطب</a>
+            </div>
+            @if (!Model.Contacts.Any())
+            {
+                <div class="empty-state">هنوز مخاطبی برای این بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="patient-contact-grid">
+                    @foreach (var c in Model.Contacts.OrderByDescending(x => x.IsPrimary).ThenBy(x => x.Priority).ThenBy(x => x.Id))
+                    {
+                        <div class="patient-contact-card @(c.IsPrimary ? "primary" : "") @(c.IsActive ? "" : "inactive")">
+                            <div class="contact-main">
+                                <div class="contact-avatar"><i class="bi bi-person"></i></div>
+                                <div>
+                                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                                        <strong>@c.FullName</strong>
+                                        @if (c.IsPrimary) { <span class="badge bg-warning text-dark">مخاطب اصلی</span> }
+                                        @if (!c.IsActive) { <span class="badge bg-secondary">غیرفعال</span> }
+                                    </div>
+                                    <small>@(c.Relationship ?? "بدون نسبت") <span class="contact-priority">اولویت @PersianDateHelper.ToPersianDigits(c.Priority.ToString())</span></small>
+                                    <div class="mt-2"><a class="contact-phone" href="tel:@c.Mobile"><i class="bi bi-telephone"></i> @c.Mobile</a></div>
+                                    @if (!string.IsNullOrWhiteSpace(c.Phone)) { <div class="text-muted small">تلفن ثابت: @c.Phone</div> }
+                                    @if (!string.IsNullOrWhiteSpace(c.Description)) { <div class="text-muted small mt-1">@c.Description</div> }
+                                </div>
+                            </div>
+                            <div class="contact-actions">
+                                @if (!c.IsPrimary && c.IsActive)
+                                {
+                                    <form asp-action="MakePrimaryContact" asp-route-id="@c.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-star"></i> مخاطب اصلی</button>
+                                    </form>
+                                }
+                                <a asp-action="EditContact" asp-route-id="@c.Id" asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> ویرایش</a>
+                                @if (c.IsActive)
+                                {
+                                    <form asp-action="DeleteContact" asp-route-id="@c.Id" method="post" onsubmit="return confirm('این مخاطب غیرفعال شود؟ اطلاعات حذف نمی‌شود و فقط از تماس‌های فعال کنار گذاشته می‌شود.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-slash-circle"></i> غیرفعال</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="source">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap"><h5 class="panel-title m-0">منبع ورود، معرف و پرداختی‌ها</h5><div><a asp-controller="ReferrerPayments" asp-action="Create" asp-route-patientId="@Model.Id" asp-route-referrerId="@(selectedAdmission?.ReferrerId ?? Model.ReferrerId)" asp-route-hospitalizationId="@(selectedAdmission?.Id)" class="btn btn-sm btn-main">+ ثبت پرداخت معرف</a><a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-light">ویرایش منبع ورود</a></div></div>
+            <div class="row g-3"><div class="col-lg-4"><div class="info-tile"><b>منبع ورود</b><span>@Model.EntrySource</span></div></div><div class="col-lg-4"><div class="info-tile"><b>معرف</b><span>@(Model.Referrer?.FullName ?? "ثبت نشده")</span></div></div><div class="col-lg-4"><div class="info-tile"><b>مجموع پرداختی</b><span>@PersianDateHelper.ToPersianDigits(Model.ReferrerPayments.Where(x=>x.Status=="پرداخت شده").Sum(x=>x.Amount).ToString("N0")) ریال</span></div></div></div>
+            <div class="table-responsive-mobile mt-3"><table class="table"><thead><tr><th>معرف</th><th>بستری مرتبط</th><th>علت</th><th>مبلغ</th><th>تاریخ واریز</th><th>بانک</th><th>کد رهگیری</th><th>وضعیت</th><th></th></tr></thead><tbody>@if(!Model.ReferrerPayments.Any()){<tr><td colspan="9" class="text-muted">پرداختی ثبت نشده است.</td></tr>}@foreach(var p in Model.ReferrerPayments.OrderByDescending(x=>x.PaymentDate ?? x.CreatedAt)){<tr><td>@p.Referrer?.FullName</td><td>@(p.PatientHospitalization != null ? (p.PatientHospitalization.HospitalName + " - " + p.PatientHospitalization.AdmissionDate.ToPersianDate()) : "-")</td><td>@p.PaymentReason</td><td>@PersianDateHelper.ToPersianDigits(p.Amount.ToString("N0")) ریال</td><td>@p.PaymentDate.ToPersianDate()</td><td>@p.BankName</td><td>@p.TrackingCode</td><td>@p.Status</td><td><a asp-controller="ReferrerPayments" asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-main">ویرایش</a></td></tr>}</tbody></table></div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="activity">
+        <div class="panel"><h5 class="panel-title">تاریخچه عملیات کاربران</h5>@if(!Model.ActivityLogs.Any()){<div class="empty-state">هنوز فعالیتی ثبت نشده است.</div>}<div class="activity-timeline">@foreach(var log in Model.ActivityLogs.OrderByDescending(x=>x.CreatedAt).Take(80)){<div class="activity-item"><span>@log.CreatedAt.ToPersianDateTime()</span><strong>@log.ActionType</strong><p>@log.Description</p><small>کاربر: @(log.AppUser?.FullName ?? "سیستم")</small></div>}</div></div>
+    </div>
+
+    <div class="tab-pane fade" id="closecase">
+        <div class="panel"><h5 class="panel-title">بستن پرونده / پایان راهبری</h5>@if(Model.IsClosed){<div class="alert alert-success rounded-4 border-0">پرونده بسته شده است. تاریخ: @Model.ClosedAt.ToPersianDateTime()<br/>علت: @Model.CloseReason<br/>نتیجه نهایی: @Model.FinalResult</div>}else{<p class="text-muted">اگر مسیر راهبری بیمار تمام شده، پرونده را با علت و نتیجه نهایی ببند.</p><a asp-action="Close" asp-route-id="@Model.Id" class="btn btn-main">بستن پرونده</a>}</div>
+    </div>
+
+</div>

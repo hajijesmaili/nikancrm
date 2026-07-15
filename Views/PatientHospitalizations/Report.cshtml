@@ -1,0 +1,240 @@
+@model HospitalizationReportViewModel
+@{
+    ViewData["Title"] = "گزارش و آمار بستری";
+}
+
+<div class="page-header">
+    <div>
+        <h4>گزارش و آمار بستری</h4>
+        <p>نمای مدیریتی تعداد بیماران بستری فعال به تفکیک بیمارستان و بخش</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Index" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت به مدیریت بستری‌ها</a>
+        <a asp-action="Create" class="btn btn-main"><i class="bi bi-plus-lg"></i> بستری جدید</a>
+    </div>
+</div>
+
+<div class="panel mb-3">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-12 col-md-3">
+            <label class="form-label">بیمارستان</label>
+            <select name="hospitalName" id="hospitalName" class="form-select" asp-items="ViewBag.Hospitals">
+                <option value="">همه بیمارستان‌ها</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label">بخش بیمارستان</label>
+            <select name="wardName" id="wardName" class="form-select" asp-items="ViewBag.Departments">
+                <option value="">همه بخش‌ها</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2">
+            <label class="form-label">پزشک</label>
+            <select name="doctorId" class="form-select" asp-items="ViewBag.Doctors">
+                <option value="">همه پزشکان</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2">
+            <label class="form-label">وضعیت</label>
+            <select name="status" class="form-select" asp-items="ViewBag.Statuses"></select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label">از تاریخ</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="fromDate" value="@(Model.FromDate.HasValue ? Model.FromDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" /><input type="hidden" name="fromDate" id="fromDate" value="@Model.FromDate.ToIsoDate()" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label">تا تاریخ</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="toDate" value="@(Model.ToDate.HasValue ? Model.ToDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" /><input type="hidden" name="toDate" id="toDate" value="@Model.ToDate.ToIsoDate()" />
+        </div>
+        <div class="col-12 d-flex gap-2 flex-wrap">
+            <button type="submit" class="btn btn-main"><i class="bi bi-search"></i> جستجو</button>
+            <a asp-action="Report" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i> پاک‌کردن فیلترها</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-4">
+        <div class="stat-card">
+            <span>تعداد بیماران</span>
+            <strong>@Model.TotalPatients</strong>
+            <small>بر اساس فیلتر فعلی</small>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="stat-card">
+            <span>تعداد رکوردهای بستری</span>
+            <strong>@Model.TotalRecords</strong>
+            <small>ممکن است یک بیمار چند رکورد داشته باشد</small>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="stat-card">
+            <span>بیمارستان‌های درگیر</span>
+            <strong>@Model.ByHospital.Count</strong>
+            <small>بر اساس اطلاعات ثبت‌شده</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-5">
+        <div class="panel h-100">
+            <div class="section-title mb-3"><i class="bi bi-hospital"></i> تعداد بیماران به تفکیک بیمارستان</div>
+            @if (!Model.ByHospital.Any())
+            {
+                <div class="empty-state">رکوردی برای نمایش وجود ندارد.</div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush report-list">
+                    @foreach (var item in Model.ByHospital)
+                    {
+                        <a class="list-group-item d-flex justify-content-between align-items-center" asp-action="Report" asp-route-hospitalName="@item.Title" asp-route-status="@Model.Status">
+                            <span>@item.Title</span>
+                            <span class="badge bg-success rounded-pill">@item.Count بیمار</span>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="panel h-100">
+            <div class="section-title mb-3"><i class="bi bi-diagram-3"></i> تعداد بیماران به تفکیک بیمارستان و بخش</div>
+            @if (!Model.ByHospitalDepartment.Any())
+            {
+                <div class="empty-state">رکوردی برای نمایش وجود ندارد.</div>
+            }
+            else
+            {
+                <div class="table-responsive-mobile">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>بیمارستان</th>
+                                <th>بخش</th>
+                                <th>تعداد بیمار</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ByHospitalDepartment)
+                            {
+                                <tr>
+                                    <td>@item.HospitalName</td>
+                                    <td>@item.WardName</td>
+                                    <td><span class="badge bg-light text-dark">@item.Count</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="panel mb-3">
+    <div class="section-title mb-3"><i class="bi bi-person-badge"></i> تعداد بیماران به تفکیک پزشک</div>
+    @if (!Model.ByDoctor.Any())
+    {
+        <div class="empty-state">رکوردی برای نمایش وجود ندارد.</div>
+    }
+    else
+    {
+        <div class="list-group list-group-flush report-list">
+            @foreach (var item in Model.ByDoctor)
+            {
+                <a class="list-group-item d-flex justify-content-between align-items-center" asp-action="Report" asp-route-hospitalName="@Model.HospitalName" asp-route-wardName="@Model.WardName" asp-route-doctorId="@item.DoctorId" asp-route-status="@Model.Status">
+                    <span>@item.DoctorName</span>
+                    <span class="badge bg-success rounded-pill">@PersianDateHelper.ToPersianDigits(item.Count) بیمار</span>
+                </a>
+            }
+        </div>
+    }
+</div>
+
+<div class="panel desktop-table">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="section-title"><i class="bi bi-people"></i> لیست بیماران بستری</div>
+        <small class="text-muted">برای مشاهده جزئیات، روی پرونده بیمار کلیک کن.</small>
+    </div>
+    <div class="table-responsive-mobile">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>بیمار</th>
+                    <th>موبایل</th>
+                    <th>بیمارستان</th>
+                    <th>بخش</th>
+                    <th>پزشک</th>
+                    <th>تاریخ بستری</th>
+                    <th>وضعیت</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.Patient?.FullName</td>
+                        <td>@item.Patient?.Mobile</td>
+                        <td>@item.HospitalName</td>
+                        <td>@item.WardName</td>
+                        <td>@item.Doctor?.FullName</td>
+                        <td>@item.AdmissionDate.ToPersianDate()</td>
+                        <td>@item.Status</td>
+                        <td class="action-cell">
+                            <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" class="btn btn-sm btn-outline-primary">پرونده</a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-light">ویرایش</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mobile-card-list">
+    @foreach (var item in Model.Items)
+    {
+        <div class="mobile-card">
+            <strong>@item.Patient?.FullName</strong>
+            <p><i class="bi bi-telephone"></i> @item.Patient?.Mobile</p>
+            <p><i class="bi bi-hospital"></i> @item.HospitalName - @item.WardName</p>
+            <p><i class="bi bi-person-badge"></i> @item.Doctor?.FullName</p>
+            <p>@item.AdmissionDate.ToPersianDate() - @item.Status</p>
+            <div class="d-flex gap-2 flex-wrap">
+                <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" class="btn btn-sm btn-outline-primary">پرونده</a>
+                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-light">ویرایش</a>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const hospitalSelect = document.getElementById('hospitalName');
+        const departmentSelect = document.getElementById('wardName');
+        if (!hospitalSelect || !departmentSelect) return;
+
+        hospitalSelect.addEventListener('change', async function () {
+            const hospitalName = hospitalSelect.value;
+            departmentSelect.innerHTML = '<option value="">همه بخش‌ها</option>';
+            if (!hospitalName) return;
+
+            try {
+                const response = await fetch('/PatientHospitalizations/GetDepartments?hospitalName=' + encodeURIComponent(hospitalName));
+                const items = await response.json();
+                items.forEach(function (title) {
+                    const option = document.createElement('option');
+                    option.value = title;
+                    option.textContent = title;
+                    departmentSelect.appendChild(option);
+                });
+            } catch (e) { }
+        });
+    })();
+</script>
+}

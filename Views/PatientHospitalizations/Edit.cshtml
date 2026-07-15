@@ -1,0 +1,17 @@
+@model PatientHospitalization
+@{ ViewData["Title"] = "ویرایش سابقه بستری"; }
+
+<div class="panel form-panel">
+    <h4>ویرایش سابقه بستری</h4>
+    <form asp-action="Edit" method="post"><input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="CreatedAt" />
+        <partial name="_Form" model="Model" />
+        <div class="form-actions">
+            <button class="btn btn-main">ذخیره تغییرات</button>
+            <a href="@(ViewBag.ReturnUrl ?? Url.Action("Details", "Patients", new { id = Model.PatientId }))" class="btn-back btn btn-light">بازگشت</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

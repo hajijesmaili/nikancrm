@@ -1,0 +1,23 @@
+@model PagedResult<PatientFile>
+@{
+    ViewData["Title"] = "گزارش مدارک پرونده";
+    var byCategory = ViewBag.ByCategory as List<ReportCountItem> ?? new();
+    var fromDate = ViewBag.FromDate as DateTime?;
+    var toDate = ViewBag.ToDate as DateTime?;
+    bool? isIpd = ViewBag.IsIPD as bool?;
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "گزارش مدارک و فایل‌های پرونده", Description = "گزارش فایل‌ها بر اساس نوع مدرک و بازه تاریخ ثبت؛ مثل خلاصه پرونده‌های خرداد ماه.", BackAction = "Index", BackText = "بازگشت به گزارشات" })
+
+<div class="panel mb-3 smart-filter-panel">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-3"><label class="form-label">جستجو</label><input name="q" value="@ViewBag.Q" class="form-control" placeholder="نام بیمار، موبایل، کد ملی، عنوان فایل..." /></div>
+        <div class="col-md-2"><label class="form-label">نوع مدرک</label><select name="category" class="form-select searchable-select" asp-items="ViewBag.Categories"><option value="">همه مدارک</option></select></div>
+        <div class="col-md-2"><label class="form-label">ثبت از تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="filesFromDate" value="@(fromDate.HasValue ? fromDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۰۱" autocomplete="off" /><input type="hidden" name="fromDate" id="filesFromDate" value="@fromDate.ToIsoDate()" /></div>
+        <div class="col-md-2"><label class="form-label">ثبت تا تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="filesToDate" value="@(toDate.HasValue ? toDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۳۱" autocomplete="off" /><input type="hidden" name="toDate" id="filesToDate" value="@toDate.ToIsoDate()" /></div>
+        <div class="col-md-1"><label class="form-label">IPD</label><select name="isIpd" class="form-select">@if (isIpd == null) { <option value="" selected>همه</option> } else { <option value="">همه</option> }@if (isIpd == true) { <option value="true" selected>IPD</option> } else { <option value="true">IPD</option> }@if (isIpd == false) { <option value="false" selected>غیر IPD</option> } else { <option value="false">غیر IPD</option> }</select></div>
+        <div class="col-md-2 d-flex gap-2"><button class="btn btn-main flex-fill"><i class="bi bi-search"></i> جستجو</button><a asp-action="Files" class="btn btn-light">پاک</a></div>
+    </form>
+</div>
+
+<div class="row g-3 mb-3"><div class="col-lg-4"><div class="panel h-100"><div class="section-title mb-3">تفکیک نوع مدرک</div>@await Html.PartialAsync("_ReportCountList", byCategory)</div></div><div class="col-lg-8"><div class="panel"><div class="section-title mb-3">لیست مدارک (@PersianDateHelper.ToPersianDigits(Model.TotalItems))</div><div class="table-responsive-mobile"><table class="table align-middle"><thead><tr><th>بیمار</th><th>نوع مدرک</th><th>عنوان</th><th>ثبت‌کننده</th><th>تاریخ ثبت</th><th>عملیات</th></tr></thead><tbody>@foreach(var f in Model.Items){<tr><td>@f.Patient?.FullName @if(f.Patient?.IsIPD == true){<span class="badge ipd-badge">IPD</span>}<div class="small text-muted">@f.Patient?.NationalCode | @f.Patient?.Mobile</div></td><td><span class="badge bg-light text-dark">@f.FileCategory</span></td><td>@f.Title</td><td>@f.CreatedByUser?.FullName</td><td>@f.CreatedAt.ToPersianDateTime()</td><td class="action-cell"><a asp-controller="Patients" asp-action="Details" asp-route-id="@f.PatientId" class="patient-action-icon primary" title="پرونده"><i class="bi bi-folder2-open"></i></a>@if(!string.IsNullOrWhiteSpace(f.FilePath)){<a href="@f.FilePath" target="_blank" class="patient-action-icon files" title="مشاهده فایل"><i class="bi bi-paperclip"></i></a>}</td></tr>}</tbody></table></div></div></div></div>
+@await Html.PartialAsync("_Paging", Model)

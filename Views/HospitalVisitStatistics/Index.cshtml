@@ -1,0 +1,116 @@
+@model NikanCRM.ViewModels.HospitalVisitDashboardViewModel
+@{
+    ViewData["Title"] = "داشبورد آمار ویزیت بیمارستان‌ها";
+    var dayGroups = Model.Records.GroupBy(x => x.VisitDate.Date).OrderByDescending(x => x.Key).ToList();
+    var maxHospital = Math.Max(1, Model.TodayHospitals.Max(x => x.TotalVisits));
+    var maxDepartment = Math.Max(1, Model.TodayDepartments.DefaultIfEmpty().Max(x => x?.TotalVisits ?? 0));
+    var maxTrend = Math.Max(1, Model.SevenDayTrend.Max(x => x.TotalVisits));
+    var diffClass = Model.DifferenceFromYesterday > 0 ? "text-success" : Model.DifferenceFromYesterday < 0 ? "text-danger" : "text-muted";
+    var diffIcon = Model.DifferenceFromYesterday > 0 ? "bi-arrow-up" : Model.DifferenceFromYesterday < 0 ? "bi-arrow-down" : "bi-dash";
+}
+<style>
+.hvd-shell{--hvd-green:#087c68;--hvd-soft:#eef9f6;--hvd-border:#d8ebe6}.hvd-hero{background:linear-gradient(135deg,#f6fffc 0%,#e8f8f3 100%);border:1px solid var(--hvd-border);border-radius:24px;padding:22px}.hvd-kpi{background:#fff;border:1px solid var(--hvd-border);border-radius:20px;padding:18px;height:100%;box-shadow:0 8px 22px rgba(8,124,104,.05)}.hvd-kpi-icon{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:var(--hvd-soft);color:var(--hvd-green);font-size:1.35rem}.hvd-kpi-value{font-size:1.8rem;font-weight:800;color:#153b34}.hvd-panel{background:#fff;border:1px solid var(--hvd-border);border-radius:22px;padding:20px;height:100%}.hvd-progress{height:10px;border-radius:999px;background:#edf3f1;overflow:hidden}.hvd-progress>span{display:block;height:100%;background:linear-gradient(90deg,#13a784,#087c68);border-radius:999px}.hvd-status-row{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(100px,.8fr) minmax(120px,1fr) minmax(110px,.8fr) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #eef3f1}.hvd-status-row:last-child{border-bottom:0}.hvd-bar{height:9px;background:#edf3f1;border-radius:999px;overflow:hidden}.hvd-bar span{height:100%;display:block;background:#12a481;border-radius:999px}.hvd-action{border:1px solid #ffd7b3;background:#fff8ef;border-radius:18px;padding:14px}.hvd-mini-bar{height:82px;display:flex;align-items:flex-end;gap:8px}.hvd-mini-bar span{flex:1;background:linear-gradient(180deg,#2fbe99,#087c68);border-radius:8px 8px 3px 3px;min-height:4px}.hvd-history .card{border:1px solid var(--hvd-border);border-radius:18px;overflow:hidden}.badge-soft-success{background:#ecfbf5;color:#087c68;border:1px solid #bfe9d8}.badge-soft-warning{background:#fff8e6;color:#9a6500;border:1px solid #f3d78a}.badge-soft-danger{background:#fff0f0;color:#b42318;border:1px solid #ffc9c9}@@media(max-width:768px){.hvd-status-row{grid-template-columns:1fr 1fr}.hvd-status-row .wide{grid-column:1/-1}.hvd-hero{padding:16px}.hvd-panel{padding:16px}}
+</style>
+<div class="container-fluid py-3 hvd-shell" dir="rtl">
+  <section class="hvd-hero mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="badge badge-soft-success rounded-pill px-3 py-2 mb-2">مرکز کنترل آمار ویزیت</div>
+        <h2 class="mb-1">داشبورد آمار ویزیت بیمارستان‌ها</h2>
+        <div class="text-muted">وضعیت ثبت، عملکرد روزانه و روند هفت روز اخیر در یک نگاه</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Create" class="btn btn-success px-4"><i class="bi bi-clipboard2-plus ms-1"></i> ثبت آمار امروز</a>
+        <a href="#history" class="btn btn-outline-success px-4"><i class="bi bi-clock-history ms-1"></i> تاریخچه</a>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-between small mb-2"><span>تکمیل ثبت امروز</span><strong>@Model.CompletionPercent٪</strong></div>
+    <div class="hvd-progress"><span style="width:@Model.CompletionPercent%"></span></div>
+    <div class="small text-muted mt-2">@Model.TodayRegisteredHospitals از @Model.AllowedHospitals.Count بیمارستان ثبت شده است.</div>
+  </section>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl"><div class="hvd-kpi"><div class="d-flex justify-content-between"><div><div class="text-muted small">بیمارستان ثبت‌شده</div><div class="hvd-kpi-value">@Model.TodayRegisteredHospitals</div></div><div class="hvd-kpi-icon"><i class="bi bi-hospital"></i></div></div></div></div>
+    <div class="col-6 col-xl"><div class="hvd-kpi"><div class="d-flex justify-content-between"><div><div class="text-muted small">کل ویزیت امروز</div><div class="hvd-kpi-value">@Model.TodayTotalVisits</div></div><div class="hvd-kpi-icon"><i class="bi bi-heart-pulse"></i></div></div><div class="small @diffClass mt-2"><i class="bi @diffIcon"></i> @Math.Abs(Model.DifferenceFromYesterday) نسبت به دیروز</div></div></div>
+    <div class="col-6 col-xl"><div class="hvd-kpi"><div class="d-flex justify-content-between"><div><div class="text-muted small">پزشکان امروز</div><div class="hvd-kpi-value">@Model.TodayDoctorsCount</div></div><div class="hvd-kpi-icon"><i class="bi bi-person-badge"></i></div></div></div></div>
+    <div class="col-6 col-xl"><div class="hvd-kpi"><div class="d-flex justify-content-between"><div><div class="text-muted small">بخش‌های دارای آمار</div><div class="hvd-kpi-value">@Model.TodayDepartmentsCount</div></div><div class="hvd-kpi-icon"><i class="bi bi-grid-3x3-gap"></i></div></div></div></div>
+    <div class="col-6 col-xl"><div class="hvd-kpi"><div class="d-flex justify-content-between"><div><div class="text-muted small">پرستار خصوصی</div><div class="hvd-kpi-value">@Model.TodayPrivateNursePatients</div></div><div class="hvd-kpi-icon"><i class="bi bi-person-heart"></i></div></div><div class="small text-muted mt-2">بیمار دارای پرستار خصوصی</div></div></div>
+    <div class="col-12 col-xl"><div class="hvd-kpi @(Model.TodayUnregisteredHospitals>0?"border-warning":"")"><div class="d-flex justify-content-between"><div><div class="text-muted small">ثبت‌نشده امروز</div><div class="hvd-kpi-value">@Model.TodayUnregisteredHospitals</div></div><div class="hvd-kpi-icon"><i class="bi bi-exclamation-triangle"></i></div></div></div></div>
+  </div>
+
+  @if(Model.TodayUnregisteredHospitals > 0)
+  {
+    <section class="hvd-panel mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="mb-1">نیازمند اقدام</h5><div class="text-muted small">بیمارستان‌هایی که آمار امروز آن‌ها هنوز ثبت نشده است.</div></div><span class="badge badge-soft-warning rounded-pill px-3 py-2">@Model.TodayUnregisteredHospitals مورد</span></div>
+      <div class="row g-2">
+      @foreach(var h in Model.TodayHospitals.Where(x=>!x.IsRegistered))
+      {
+        <div class="col-md-6 col-xl-4"><div class="hvd-action d-flex justify-content-between align-items-center gap-2"><div><strong>@h.HospitalTitle</strong><div class="small text-muted">آمار امروز ثبت نشده</div></div><a asp-action="Create" asp-route-hospitalId="@h.HospitalId" class="btn btn-sm btn-warning">ثبت آمار</a></div></div>
+      }
+      </div>
+    </section>
+  }
+
+  <div class="row g-3 mb-3">
+    <div class="col-xl-7"><section class="hvd-panel"><div class="d-flex justify-content-between mb-3"><div id="todayRegistrationStatus"><h5 class="mb-1">وضعیت ثبت امروز</h5><div class="small text-muted">ثبت‌شده‌ها و موارد باقی‌مانده</div></div><span class="badge badge-soft-success rounded-pill px-3 py-2">@Model.Today.ToPersianDate()</span></div>
+      @foreach(var h in Model.TodayHospitals)
+      {
+        <div class="hvd-status-row">
+          <div class="wide"><strong>@h.HospitalTitle</strong></div>
+          <div>@if(h.IsRegistered){<span class="badge badge-soft-success rounded-pill">ثبت شده</span>}else{<span class="badge badge-soft-danger rounded-pill">ثبت نشده</span>}</div>
+          <div class="small text-muted">@(h.IsRegistered ? h.DoctorName : "-")</div>
+          <div class="small text-muted">@(h.RegisteredAt?.ToString("HH:mm") ?? "-")</div>
+          <div>@if(h.IsRegistered){<a asp-action="Details" asp-route-id="@h.StatisticId" class="btn btn-sm btn-outline-success">جزئیات</a>}else{<a asp-action="Create" asp-route-hospitalId="@h.HospitalId" class="btn btn-sm btn-success">ثبت</a>}</div>
+        </div>
+      }
+    </section></div>
+    <div class="col-xl-5"><section class="hvd-panel"><h5 class="mb-1">ویزیت امروز به تفکیک بیمارستان</h5><div class="small text-muted mb-3">مقایسه سریع حجم ویزیت‌ها</div>
+      @foreach(var h in Model.TodayHospitals.Where(x=>x.IsRegistered).OrderByDescending(x=>x.TotalVisits))
+      {
+        var w = (int)Math.Round(h.TotalVisits * 100d / maxHospital);
+        <div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span>@h.HospitalTitle</span><strong>@h.TotalVisits نفر</strong></div><div class="hvd-bar"><span style="width:@w%"></span></div></div>
+      }
+      @if(!Model.TodayHospitals.Any(x=>x.IsRegistered)){<div class="text-center text-muted py-4">امروز هنوز آماری ثبت نشده است.</div>}
+    </section></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><section class="hvd-panel"><h5 class="mb-1">بخش‌های پرتردد امروز</h5><div class="small text-muted mb-3">بر اساس مجموع بیماران ثبت‌شده</div>
+      @foreach(var d in Model.TodayDepartments)
+      {var w=(int)Math.Round(d.TotalVisits*100d/maxDepartment);<div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span>@d.DepartmentTitle</span><strong>@d.TotalVisits</strong></div><div class="hvd-bar"><span style="width:@w%"></span></div></div>}
+      @if(!Model.TodayDepartments.Any()){<div class="text-muted text-center py-4">داده‌ای برای امروز وجود ندارد.</div>}
+    </section></div>
+    <div class="col-lg-4"><section class="hvd-panel"><h5 class="mb-1">پزشکان امروز</h5><div class="small text-muted mb-3">مجموع ویزیت ثبت‌شده برای هر پزشک</div>
+      @foreach(var d in Model.TodayDoctors){<div class="d-flex justify-content-between align-items-center border-bottom py-2"><span>@d.DoctorName</span><span class="badge badge-soft-success rounded-pill">@d.TotalVisits نفر</span></div>}
+      @if(!Model.TodayDoctors.Any()){<div class="text-muted text-center py-4">پزشکی ثبت نشده است.</div>}
+    </section></div>
+    <div class="col-lg-4"><section class="hvd-panel"><h5 class="mb-1">روند هفت روز اخیر</h5><div class="small text-muted mb-3">جمع ویزیت روزانه</div><div class="hvd-mini-bar">
+      @foreach(var d in Model.SevenDayTrend){var h=(int)Math.Round(d.TotalVisits*100d/maxTrend);<span title="@d.Date.ToPersianDate(): @d.TotalVisits" style="height:@Math.Max(5,h)%"></span>}
+      </div><div class="d-flex justify-content-between small text-muted mt-2">@foreach(var d in Model.SevenDayTrend){<span>@d.Date.ToPersianDayName()</span>}</div>
+    </section></div>
+  </div>
+
+  <section id="history" class="hvd-history">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h4 class="mb-1">تاریخچه آمار</h4><div class="text-muted small">فیلتر و مشاهده سوابق روزانه</div></div></div>
+    <form method="get" class="hvd-panel mb-3">
+      <input type="hidden" name="page" value="1" />
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label">بیمارستان</label><select name="hospitalId" asp-items="ViewBag.Hospitals" class="form-select"><option value="">همه بیمارستان‌های مجاز</option></select></div>
+        <div class="col-md-3"><label class="form-label">از تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="historyFrom" value="@(Model.HistoryFrom.HasValue ? Model.HistoryFrom.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۴/۰۱" autocomplete="off" /><input type="hidden" name="from" id="historyFrom" value="@Model.HistoryFrom.ToIsoDate()" /></div>
+        <div class="col-md-3"><label class="form-label">تا تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="historyTo" value="@(Model.HistoryTo.HasValue ? Model.HistoryTo.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۴/۳۱" autocomplete="off" /><input type="hidden" name="to" id="historyTo" value="@Model.HistoryTo.ToIsoDate()" /></div>
+        <div class="col-md-2"><button class="btn btn-outline-success w-100">اعمال فیلتر</button></div>
+      </div>
+      <div class="small text-muted mt-2">به‌صورت پیش‌فرض، آمار ۳۰ روز اخیر نمایش داده می‌شود.</div>
+    </form>
+    @if(!dayGroups.Any()){<div class="hvd-panel text-center py-5 text-muted">هنوز آماری ثبت نشده است.</div>}
+    else
+    {
+      @foreach(var day in dayGroups)
+      {
+        var dailyTotal=day.Sum(x=>x.TotalVisitedPatients);
+        <div class="card mb-3"><div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3"><div><strong class="d-block">@day.Key.ToPersianDate()</strong><small class="text-muted">@day.Count() بیمارستان ثبت‌شده</small></div><span class="badge badge-soft-success rounded-pill px-3 py-2">جمع کل روز: @dailyTotal نفر</span></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>بیمارستان</th><th>پزشک</th><th>جمع ویزیت</th><th>ثبت‌کننده</th><th>عملیات</th></tr></thead><tbody>@foreach(var x in day.OrderBy(x=>x.HospitalOption!.SortOrder).ThenBy(x=>x.HospitalOption!.Title)){<tr><td>@x.HospitalOption?.Title</td><td>@(x.Doctor?.FullName ?? "-")</td><td><span class="badge badge-soft-success rounded-pill">@x.TotalVisitedPatients نفر</span></td><td>@x.CreatedByUser?.FullName</td><td><a asp-action="Details" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary">جزئیات</a> <a asp-action="Edit" asp-route-id="@x.Id" class="btn btn-sm btn-outline-success">ویرایش</a></td></tr>}</tbody></table></div></div>
+      }
+    }
+    <partial name="_Paging" model="Model.HistoryPaging" />
+  </section>
+</div>

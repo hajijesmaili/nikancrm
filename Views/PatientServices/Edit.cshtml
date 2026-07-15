@@ -1,0 +1,11 @@
+@model PatientServiceRecord
+@{ ViewData["Title"] = "ویرایش خدمت بیمار"; }
+
+<div class="panel form-panel">
+    <h5 class="panel-title">ویرایش خدمت بیمار</h5>
+    <form asp-action="Edit" method="post">
+        <partial name="_Form" model="Model" />
+    </form>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

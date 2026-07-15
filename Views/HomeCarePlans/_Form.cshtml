@@ -1,0 +1,135 @@
+@model HomeCarePlan
+@{
+    var isEdit = Model.Id > 0;
+}
+<div class="homecare-simple-form">
+    <input asp-for="HomeCareType" type="hidden" value="@(string.IsNullOrWhiteSpace(Model.HomeCareType) ? "مراقبت در منزل" : Model.HomeCareType)" />
+    <input asp-for="NurseName" type="hidden" value="@(string.IsNullOrWhiteSpace(Model.NurseName) ? "ثبت توسط شرکت هوم‌کر" : Model.NurseName)" />
+    <input asp-for="NursePhone" type="hidden" value="@(Model.NursePhone ?? string.Empty)" />
+    <input asp-for="ResponsibleUserId" type="hidden" />
+    <input asp-for="VisitFrequency" type="hidden" />
+    <input asp-for="Priority" type="hidden" value="@(string.IsNullOrWhiteSpace(Model.Priority) ? "عادی" : Model.Priority)" />
+    <input asp-for="CareNeeds" type="hidden" />
+    <input asp-for="RequiredEquipment" type="hidden" />
+    <input asp-for="Medications" type="hidden" />
+    <input asp-for="Warnings" type="hidden" />
+    <input asp-for="Result" type="hidden" />
+
+    <div class="homecare-hero mb-4">
+        <div class="homecare-hero-icon"><i class="bi bi-house-heart"></i></div>
+        <div>
+            <h5 class="m-0">@(isEdit ? "ویرایش هوم‌کر" : "ثبت هوم‌کر جدید")</h5>
+            <p class="m-0 text-muted">برای ثبت هوم‌کر فقط شرکت ارائه‌دهنده، تاریخ شروع و در صورت نیاز تاریخ پایان و توضیحات کافی است.</p>
+        </div>
+    </div>
+
+    <div class="homecare-form-card mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="homecare-section-icon"><i class="bi bi-person-vcard"></i></span>
+            <div>
+                <h6 class="m-0">اطلاعات بیمار و ارجاع</h6>
+                <small class="text-muted">بیمار را انتخاب کنید یا از پرونده بیمار وارد فرم شوید.</small>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="PatientId" class="form-label"></label>
+                <select asp-for="PatientId" asp-items="ViewBag.Patients" class="form-select searchable-select"><option value="">انتخاب بیمار</option></select>
+                <span asp-validation-for="PatientId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PatientReferralId" class="form-label"></label>
+                <select asp-for="PatientReferralId" asp-items="ViewBag.Referrals" class="form-select searchable-select"><option value="">بدون ارجاع مرتبط</option></select>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="homecare-form-card mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="homecare-section-icon"><i class="bi bi-geo-alt"></i></span>
+            <div>
+                <h6 class="m-0">آدرس و لوکیشن منزل</h6>
+                <small class="text-muted">اگر قبلاً در پرونده بیمار ثبت شده باشد اینجا نمایش داده می‌شود؛ در صورت اصلاح، در اطلاعات بیمار ذخیره می‌شود.</small>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label" for="patientHomeAddress">آدرس منزل</label>
+                <textarea id="patientHomeAddress" name="patientHomeAddress" class="form-control" rows="3" placeholder="آدرس کامل منزل بیمار برای اعزام تیم هوم‌کر">@((ViewBag.PatientHomeAddress as string) ?? string.Empty)</textarea>
+            </div>
+            <div class="col-md-9">
+                <label class="form-label" for="patientHomeLocationUrl">لوکیشن / لینک نقشه</label>
+                <input id="patientHomeLocationUrl" name="patientHomeLocationUrl" class="form-control" value="@((ViewBag.PatientHomeLocationUrl as string) ?? string.Empty)" placeholder="مثلاً لینک Google Maps یا نشان" />
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                @if (!string.IsNullOrWhiteSpace(ViewBag.PatientHomeLocationUrl as string))
+                {
+                    <a href="@(ViewBag.PatientHomeLocationUrl as string)" target="_blank" class="btn btn-outline-primary w-100"><i class="bi bi-map"></i> باز کردن نقشه</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-light w-100" disabled><i class="bi bi-map"></i> نقشه ثبت نشده</button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="homecare-form-card primary mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="homecare-section-icon"><i class="bi bi-building-check"></i></span>
+            <div>
+                <h6 class="m-0">اطلاعات اصلی هوم‌کر</h6>
+                <small class="text-muted">این اطلاعات برای شروع و پیگیری هوم‌کر کافی است.</small>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="CompanyName" class="form-label">شرکت ارائه‌دهنده <span class="text-danger">*</span></label>
+                <select asp-for="CompanyName" asp-items="ViewBag.Companies" class="form-select searchable-select"><option value="">انتخاب شرکت ارائه‌دهنده</option></select>
+                <span asp-validation-for="CompanyName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" asp-items="ViewBag.Statuses" class="form-select searchable-select"></select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="StartDate" class="form-label">تاریخ شروع هوم‌کر <span class="text-danger">*</span></label>
+                <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="StartDate" value="@Model.StartDate.ToPersianDateTime()" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" />
+                <input asp-for="StartDate" type="hidden" value="@Model.StartDate.ToIsoDateTime()" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="EndDate" class="form-label">تاریخ پایان هوم‌کر <span class="text-muted small">(اختیاری)</span></label>
+                <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="EndDate" value="@(Model.EndDate.HasValue ? Model.EndDate.ToPersianDateTime() : string.Empty)" placeholder="در صورت نیاز انتخاب کنید" autocomplete="off" />
+                <input asp-for="EndDate" type="hidden" value="@Model.EndDate.ToIsoDateTime()" />
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label">توضیحات <span class="text-muted small">(اختیاری)</span></label>
+                <textarea asp-for="Description" class="form-control speech-text homecare-description" rows="5" placeholder="توضیحات تکمیلی درباره وضعیت بیمار، هماهنگی با شرکت یا نکات پیگیری را وارد کنید."></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .homecare-simple-form { direction: rtl; }
+    .homecare-hero,
+    .homecare-form-card,
+    .homecare-note {
+        border: 1px solid rgba(0,128,111,.16);
+        border-radius: 24px;
+        background: linear-gradient(135deg, rgba(232,250,246,.9), rgba(255,255,255,.98));
+        box-shadow: 0 16px 36px rgba(0, 70, 60, .06);
+    }
+    .homecare-hero { display: flex; align-items: center; gap: 14px; padding: 20px; }
+    .homecare-hero-icon,
+    .homecare-section-icon {
+        width: 48px; height: 48px; border-radius: 18px;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #00856f; background: rgba(0,133,111,.10); font-size: 1.35rem; flex: 0 0 auto;
+    }
+    .homecare-form-card { padding: 22px; }
+    .homecare-form-card.primary { border-color: rgba(0,128,111,.25); }
+    .homecare-note { padding: 14px 18px; color: #35605a; display: flex; gap: 10px; align-items: center; background: rgba(255, 248, 220, .65); border-color: rgba(229, 177, 44, .25); }
+    .homecare-description { min-height: 140px; resize: vertical; }
+</style>

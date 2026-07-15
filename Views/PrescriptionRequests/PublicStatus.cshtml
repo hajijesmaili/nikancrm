@@ -1,0 +1,112 @@
+@model PrescriptionRequest?
+@{
+    Layout = "_PublicPrescriptionLayout";
+    ViewData["Title"] = "پیگیری درخواست نسخه";
+    var code = ViewBag.Code as string;
+    var mobile = ViewBag.Mobile as string;
+    var warning = ViewBag.Warning as string;
+    var latestSms = Model?.SmsLogs?.OrderByDescending(x => x.CreatedAt).FirstOrDefault();
+    var canViewPrescription = Model != null && !string.IsNullOrWhiteSpace(Model.PrescriptionTrackingCode) && !string.IsNullOrWhiteSpace(Model.PublicViewToken);
+    string DisplayValue(string? value) => string.IsNullOrWhiteSpace(value) ? "ثبت نشده" : value;
+}
+
+<section class="public-rx-status-page public-prescription-page">
+    <div class="public-rx-status-card">
+        <div class="public-rx-status-hero">
+            <div class="public-rx-status-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+            <div>
+                <span class="public-rx-badge-soft"><i class="bi bi-shield-check"></i> پیگیری امن درخواست نسخه</span>
+                <h1 class="mt-2">پیگیری درخواست نسخه</h1>
+                <p>با کد رهگیری پیامک‌شده می‌توانید وضعیت پرداخت، بررسی، ثبت نسخه و پیامک را ببینید.</p>
+            </div>
+        </div>
+
+        <form asp-action="PublicStatus" method="get" class="public-rx-status-form text-end">
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label">کد پیگیری</label>
+                    <input name="code" value="@code" class="form-control public-rx-code-input" placeholder="مثلاً RX-250704-123456" />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">شماره موبایل <small class="text-muted">اختیاری، برای امنیت بیشتر</small></label>
+                    <input name="mobile" value="@mobile" class="form-control text-center ltr" placeholder="0912..." />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-main w-100 mt-3"><i class="bi bi-search"></i> پیگیری وضعیت</button>
+        </form>
+
+        @if (!string.IsNullOrWhiteSpace(warning))
+        {
+            <div class="alert alert-warning mt-3">@warning</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(code) && Model == null && string.IsNullOrWhiteSpace(warning))
+        {
+            <div class="alert alert-info mt-3">درخواستی با این کد پیدا نشد. لطفاً کد را دقیق وارد کنید.</div>
+        }
+
+        @if (Model != null)
+        {
+            <div class="public-rx-status-code mt-3">
+                <span>کد پیگیری درخواست</span>
+                <strong class="public-rx-code-value">@(Model.ExternalRequestToken ?? "ثبت نشده")</strong>
+            </div>
+
+            <div class="public-rx-status-grid text-end">
+                <div class="public-rx-status-item">
+                    <small>نام بیمار</small>
+                    <strong>@DisplayValue(Model.Patient?.FullName)</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>تاریخ ثبت</small>
+                    <strong>@Model.RequestDate.ToPersianDateTime()</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>وضعیت درخواست</small>
+                    <strong>@Model.Status</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>وضعیت پرداخت</small>
+                    <strong>@Model.PaymentStatus</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>وضعیت پیامک</small>
+                    <strong>@Model.SmsStatus</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>کد رهگیری نسخه</small>
+                    <strong class="public-rx-code-value">@(Model.PrescriptionTrackingCode ?? "هنوز ثبت نشده")</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>نوع بیمه</small>
+                    <strong>@(Model.InsuranceType == "سایر" && !string.IsNullOrWhiteSpace(Model.InsuranceOtherTitle) ? Model.InsuranceOtherTitle : DisplayValue(Model.InsuranceType))</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>آخرین بروزرسانی</small>
+                    <strong>@((Model.UpdatedAt ?? Model.SmsSentAt ?? Model.PrescribedAt ?? Model.RequestDate).ToPersianDateTime())</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>کد رهگیری پیامک</small>
+                    <strong class="public-rx-code-value">@(latestSms?.TrackingCode ?? "ثبت نشده")</strong>
+                </div>
+                <div class="public-rx-status-item">
+                    <small>آخرین نتیجه ارسال</small>
+                    <strong>@(latestSms?.Status ?? Model.SmsStatus)</strong>
+                </div>
+            </div>
+
+            <div class="public-rx-status-actions">
+                @if (canViewPrescription)
+                {
+                    <a href="/rx/@Model.PublicViewToken" class="btn btn-main"><i class="bi bi-file-earmark-medical"></i> مشاهده نسخه</a>
+                    <a href="/rx/@Model.PublicViewToken?autoPrint=true" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="bi bi-printer"></i> چاپ / PDF</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-light" disabled>نسخه هنوز آماده مشاهده نیست</button>
+                }
+                <a asp-action="Public" class="btn btn-outline-secondary">ثبت درخواست جدید</a>
+            </div>
+        }
+    </div>
+</section>

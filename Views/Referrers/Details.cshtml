@@ -1,0 +1,59 @@
+@model Referrer
+@{ ViewData["Title"] = "جزئیات معرف"; }
+
+<div class="page-header">
+    <div>
+        <h4>@Model.FullName</h4>
+        <p>جزئیات معرف و پرداختی‌های مرتبط</p>
+    </div>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-main">ویرایش معرف</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="panel">
+            <h5 class="panel-title">اطلاعات مالی</h5>
+            <p><b>بانک:</b> @Model.BankName</p>
+            <p><b>کارت / شبا:</b> @Model.BankAccountNumber</p>
+            <p><b>قابل پرداخت:</b> @(Model.IsPayable ? "بله" : "خیر")</p>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel">
+            <h5 class="panel-title">پرداختی‌ها</h5>
+            <div class="table-responsive-mobile">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>بیمار</th>
+                            <th>علت</th>
+                            <th>مبلغ</th>
+                            <th>تاریخ واریز</th>
+                            <th>بانک</th>
+                            <th>کد رهگیری</th>
+                            <th>وضعیت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (!Model.Payments.Any())
+                    {
+                        <tr><td colspan="7" class="text-muted">پرداختی ثبت نشده است.</td></tr>
+                    }
+                    @foreach (var p in Model.Payments.OrderByDescending(x => x.PaymentDate ?? x.CreatedAt))
+                    {
+                        <tr>
+                            <td>@p.Patient?.FullName</td>
+                            <td>@p.PaymentReason</td>
+                            <td>@PersianDateHelper.ToPersianDigits(p.Amount.ToString("N0")) ریال</td>
+                            <td>@p.PaymentDate.ToPersianDate()</td>
+                            <td>@p.BankName</td>
+                            <td>@p.TrackingCode</td>
+                            <td>@p.Status</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

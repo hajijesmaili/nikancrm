@@ -1,0 +1,53 @@
+@model List<HomeCareVisit>
+@{
+    ViewData["Title"] = "گزارش‌های هوم‌کر منتظر بررسی پزشک";
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="bi bi-heart-pulse"></i> گزارش‌های هوم‌کر منتظر بررسی پزشک</h4>
+        <p>گزارش‌های پرستار که نیازمند دستور یا بررسی پزشک هستند.</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت به داشبورد</a>
+</div>
+
+<div class="panel">
+    @if (!Model.Any())
+    {
+        <div class="empty-state">در حال حاضر گزارشی منتظر بررسی پزشک نیست.</div>
+    }
+    else
+    {
+        <div class="table-responsive-mobile">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>بیمار</th>
+                        <th>زمان گزارش</th>
+                        <th>شرکت / پرستار</th>
+                        <th>فوریت</th>
+                        <th>خلاصه گزارش</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    var priorityBadge = item.ReportPriority == "فوری" ? "bg-danger" : item.ReportPriority == "مهم" ? "bg-warning text-dark" : "bg-success";
+                    <tr>
+                        <td><strong>@item.HomeCarePlan?.Patient?.FullName</strong></td>
+                        <td>@item.VisitDate.ToPersianDateTime()</td>
+                        <td>@(item.VisitCompanyName ?? item.HomeCarePlan?.CompanyName ?? "-")<br /><small>@(item.VisitNurseName ?? item.HomeCarePlan?.NurseName ?? "-")</small></td>
+                        <td><span class="badge @priorityBadge">@item.ReportPriority</span></td>
+                        <td>@(string.IsNullOrWhiteSpace(item.NurseReport) ? item.Description : item.NurseReport)</td>
+                        <td class="text-nowrap">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-light">مشاهده</a>
+                            <a asp-action="PhysicianOrder" asp-route-id="@item.Id" class="btn btn-sm btn-main">ثبت دستور</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

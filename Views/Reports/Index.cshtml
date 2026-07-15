@@ -1,0 +1,119 @@
+@model ReportsDashboardViewModel
+@{
+    ViewData["Title"] = "گزارشات";
+}
+
+<div class="page-header report-page-header">
+    <div>
+        <h4>گزارشات مدیریتی</h4>
+        <p>مرکز گزارش‌های بیماران، بستری، هوم‌کر، فالواپ، خدمات، ارجاعات و مالی.</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت به داشبورد</a>
+</div>
+
+<div class="reports-kpi-grid">
+    <a asp-action="Patients" class="report-kpi-card">
+        <span class="report-kpi-icon"><i class="bi bi-people"></i></span>
+        <div>
+            <span class="report-kpi-title">بیماران فعال</span>
+            <strong>@Model.ActivePatients</strong>
+            <small>از مجموع @Model.TotalPatients بیمار</small>
+        </div>
+    </a>
+
+    <a asp-controller="PatientHospitalizations" asp-action="Report" class="report-kpi-card">
+        <span class="report-kpi-icon"><i class="bi bi-hospital"></i></span>
+        <div>
+            <span class="report-kpi-title">بستری فعال</span>
+            <strong>@Model.ActiveHospitalizations</strong>
+            <small>تفکیک بیمارستان و بخش</small>
+        </div>
+    </a>
+
+    <a asp-action="HomeCare" class="report-kpi-card">
+        <span class="report-kpi-icon"><i class="bi bi-house-heart"></i></span>
+        <div>
+            <span class="report-kpi-title">هوم‌کر فعال</span>
+            <strong>@Model.ActiveHomeCares</strong>
+            <small>بر اساس شرکت و مسئول</small>
+        </div>
+    </a>
+
+    <a asp-action="FollowUps" class="report-kpi-card">
+        <span class="report-kpi-icon"><i class="bi bi-telephone"></i></span>
+        <div>
+            <span class="report-kpi-title">فالواپ در انتظار</span>
+            <strong>@Model.PendingFollowUps</strong>
+            <small>@Model.OverdueFollowUps مورد عقب‌افتاده</small>
+        </div>
+    </a>
+
+    <a asp-action="Services" class="report-kpi-card">
+        <span class="report-kpi-icon"><i class="bi bi-clipboard2-pulse"></i></span>
+        <div>
+            <span class="report-kpi-title">خدمات انجام‌شده</span>
+            <strong>@Model.CompletedServices</strong>
+            <small>@Model.PendingServices در انتظار</small>
+        </div>
+    </a>
+
+    <a asp-action="Referrals" class="report-kpi-card">
+        <span class="report-kpi-icon"><i class="bi bi-signpost-split"></i></span>
+        <div>
+            <span class="report-kpi-title">ارجاعات باز</span>
+            <strong>@Model.OpenReferrals</strong>
+            <small>نیازمند اقدام</small>
+        </div>
+    </a>
+
+    <a asp-action="Finance" class="report-kpi-card">
+        <span class="report-kpi-icon"><i class="bi bi-wallet2"></i></span>
+        <div>
+            <span class="report-kpi-title">پرداختی معرف</span>
+            <strong>@Model.PendingReferrerPayments</strong>
+            <small>در انتظار / نیازمند بررسی</small>
+        </div>
+    </a>
+
+    <a asp-controller="PatientHospitalizations" asp-action="Report" class="report-kpi-card report-kpi-card-action">
+        <span class="report-kpi-icon"><i class="bi bi-list-check"></i></span>
+        <div>
+            <span class="report-kpi-title">گزارش و آمار بستری</span>
+            <strong>مشاهده</strong>
+            <small>لیست و فیلتر کامل</small>
+        </div>
+    </a>
+</div>
+
+<div class="reports-panel-grid">
+    <div class="report-panel">
+        <div class="report-panel-title"><i class="bi bi-person-plus"></i> بیماران بر اساس منبع ورود</div>
+        @await Html.PartialAsync("_ReportCountList", Model.PatientsBySource)
+    </div>
+
+    <div class="report-panel">
+        <div class="report-panel-title"><i class="bi bi-hospital"></i> بستری فعال بر اساس بیمارستان</div>
+        <small class="text-muted d-block mb-2">جزئیات بخش‌ها داخل هر بیمارستان به‌صورت بازشونده نمایش داده می‌شود.</small>
+        @await Html.PartialAsync("_ReportGroupedCountList", Model.HospitalizationDepartmentGroups)
+    </div>
+
+    <div class="report-panel">
+        <div class="report-panel-title"><i class="bi bi-telephone"></i> فالواپ بر اساس وضعیت</div>
+        @await Html.PartialAsync("_ReportCountList", Model.FollowUpsByStatus)
+    </div>
+
+    <div class="report-panel">
+        <div class="report-panel-title"><i class="bi bi-house-heart"></i> هوم‌کر بر اساس وضعیت</div>
+        @await Html.PartialAsync("_ReportCountList", Model.HomeCareByStatus)
+    </div>
+
+    <div class="report-panel">
+        <div class="report-panel-title"><i class="bi bi-clipboard2-pulse"></i> خدمات بر اساس نوع</div>
+        @await Html.PartialAsync("_ReportCountList", Model.ServicesByType)
+    </div>
+
+    <div class="report-panel">
+        <div class="report-panel-title"><i class="bi bi-signpost-split"></i> ارجاعات بر اساس نوع</div>
+        @await Html.PartialAsync("_ReportCountList", Model.ReferralsByType)
+    </div>
+</div>

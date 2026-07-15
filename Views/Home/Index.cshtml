@@ -1,0 +1,668 @@
+@using NikanCRM.Models
+@{
+    ViewData["Title"] = "داشبورد";
+    var apps = ViewBag.TodayAppointments as List<Appointment> ?? new List<Appointment>();
+    var follows = ViewBag.TodayFollowUps as List<FollowUp> ?? new List<FollowUp>();
+    var importantFollows = ViewBag.ImportantFollowUps as List<FollowUp> ?? new List<FollowUp>();
+    var recentPatients = ViewBag.RecentPatients as List<Patient> ?? new List<Patient>();
+    var myServices = ViewBag.MyRecentServices as List<PatientServiceRecord> ?? new List<PatientServiceRecord>();
+    var myReferrals = ViewBag.MyOpenReferrals as List<PatientReferral> ?? new List<PatientReferral>();
+    var myHomeCares = ViewBag.MyActiveHomeCares as List<HomeCarePlan> ?? new List<HomeCarePlan>();
+    var notifications = ViewBag.Notifications as List<InternalNotification> ?? new List<InternalNotification>();
+    var pendingPayments = ViewBag.PendingReferrerPayments as List<ReferrerPayment> ?? new List<ReferrerPayment>();
+    var smartAlerts = ViewBag.SmartAlerts as List<InternalNotification> ?? new List<InternalNotification>();
+    var reports = ViewBag.ReportsDashboard as ReportsDashboardViewModel ?? new ReportsDashboardViewModel();
+    var managementHospitals = ViewBag.ManagementHospitals as List<string> ?? new List<string>();
+    var managementDepartments = ViewBag.ManagementDepartments as List<string> ?? new List<string>();
+    var partnerTodayVisits = ViewBag.PartnerTodayVisits as List<HomeCareVisit> ?? new List<HomeCareVisit>();
+    var partnerRecentVisits = ViewBag.PartnerRecentVisits as List<HomeCareVisit> ?? new List<HomeCareVisit>();
+    var partnerDashboardHomeCares = ViewBag.PartnerDashboardHomeCares as List<HomeCarePlan> ?? new List<HomeCarePlan>();
+    var waitingHomeCarePhysicianReviews = ViewBag.WaitingHomeCarePhysicianReviews as List<HomeCareVisit> ?? new List<HomeCareVisit>();
+    var upcomingMeetings = ViewBag.UpcomingMeetings as List<Meeting> ?? new List<Meeting>();
+    var nextMeetingWithinHour = ViewBag.NextMeetingWithinHour as Meeting;
+    var dashboardTehranNow = ViewBag.DashboardTehranNow is DateTime meetingNow ? meetingNow : DateTime.Now;
+    var partnerCompanyName = ViewBag.PartnerCompanyName as string ?? "شرکت هوم‌کر";
+
+    var isAdmin = User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.TreatmentManager);
+    var isCareCoordinator = User.IsInRole(AppRole.CareCoordinator) || User.IsInRole(AppRole.Reception) || User.IsInRole(AppRole.Doctor);
+    var isFollowUpExpert = User.IsInRole(AppRole.FollowUpExpert);
+    var isServiceExpert = User.IsInRole(AppRole.SpeechTherapist) || User.IsInRole(AppRole.NeuromodulationExpert) || User.IsInRole(AppRole.ServiceExpert);
+    var isHomeCareCompany = User.IsInRole(AppRole.HomeCareCompany);
+    var isHomeCareNurse = User.IsInRole(AppRole.HomeCareNurse);
+    var isFinance = User.IsInRole(AppRole.Finance);
+    var serviceDomainsClaim = User.FindFirst("ServiceDomains")?.Value ?? string.Empty;
+    var hasServiceDomains = serviceDomainsClaim.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any();
+    if (!isHomeCareNurse) isServiceExpert = hasServiceDomains;
+
+    var showPatientsTab = isAdmin || isCareCoordinator;
+    var showFollowUpTab = isAdmin || isCareCoordinator || isFollowUpExpert;
+    var showServicesTab = isAdmin || isCareCoordinator || isServiceExpert;
+    var showHomeCareTab = isAdmin || isCareCoordinator || isHomeCareCompany || isHomeCareNurse;
+    var showFinanceTab = isAdmin || isFinance;
+    var showManagerTab = isAdmin || isCareCoordinator;
+    var showMeetingsTab = User.Identity?.IsAuthenticated == true;
+    var currentUserKey = (User.Identity?.Name ?? "guest").Replace("'", "").Replace("\"", "");
+}
+
+<div class="dashboard-hero mb-4">
+    <div>
+        @if (isHomeCareCompany || isHomeCareNurse)
+        {
+            <span class="hero-kicker">داده‌پردازان ایساتیس</span>
+            <h3>داشبورد مدیریت خدمات مراقبت در منزل</h3>
+            <p>هوم‌کرهای ارجاع‌شده، گزارش‌های روزانه و پیگیری‌های شرکت را در یک صفحه ببینید.</p>
+        }
+        else
+        {
+            <span class="hero-kicker">سامانه راهبری درمان نیکان سلامت</span>
+            <h3>داشبورد اصلی راهبری درمان</h3>
+            <p>کارهای فوری، هشدارها و گزارشات را در تب‌های جدا ببین تا صفحه کوتاه‌تر و کاربردی‌تر شود.</p>
+        }
+    </div>
+    @if (!isHomeCareCompany && !isHomeCareNurse)
+    {
+        <div class="hero-actions">
+            @if (isServiceExpert)
+            {
+                <a asp-controller="PatientReferrals" asp-action="MyWork" class="btn btn-main"><i class="bi bi-list-task"></i> کارهای من</a>
+                <a asp-controller="Patients" asp-action="Create" class="btn btn-light rounded-4"><i class="bi bi-person-plus"></i> بیمار جدید</a>
+                <a asp-controller="PatientServices" asp-action="Create" class="btn btn-light rounded-4"><i class="bi bi-clipboard2-plus"></i> ثبت خدمت</a>
+                <a asp-controller="PatientServices" asp-action="Index" class="btn btn-light rounded-4"><i class="bi bi-clipboard2-pulse"></i> گزارش خدمات من</a>
+            }
+            else
+            {
+                <a asp-controller="Patients" asp-action="Index" class="btn btn-main"><i class="bi bi-people"></i> لیست بیماران</a>
+                <a asp-controller="PatientReferrals" asp-action="Create" class="btn btn-light rounded-4"><i class="bi bi-signpost-split"></i> ثبت ارجاع</a>
+                <a asp-controller="FollowUps" asp-action="Create" class="btn btn-light rounded-4"><i class="bi bi-telephone-plus"></i> ثبت فالواپ امروز</a>
+                <a asp-controller="Patients" asp-action="Create" class="btn btn-light rounded-4"><i class="bi bi-person-plus"></i> بیمار جدید</a>
+            }
+        </div>
+    }
+</div>
+
+@if (isHomeCareCompany || isHomeCareNurse)
+{
+    <div class="partner-homecare-dashboard">
+        <div class="partner-dashboard-actions panel mb-4">
+            <div class="d-flex flex-wrap gap-2 justify-content-start">
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="today" class="btn btn-main rounded-4">
+                    <i class="bi bi-calendar2-check"></i> برنامه امروز
+                </a>
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active" class="btn btn-light rounded-4">
+                    <i class="bi bi-clipboard2-heart"></i> گزارش‌ها
+                </a>
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="mine" class="btn btn-light rounded-4">
+                    <i class="bi bi-house-heart"></i> هوم‌کرهای من
+                </a>
+                @if (isHomeCareCompany)
+                {
+                    <a asp-controller="HomeCareNurses" asp-action="Index" class="btn btn-light rounded-4">
+                        <i class="bi bi-people"></i> مدیریت پرستاران
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div class="panel mb-4 partner-company-card">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <span class="badge bg-success-subtle text-success rounded-pill mb-2">پنل اختصاصی شرکت هوم‌کر</span>
+                    <h5 class="panel-title m-0">@partnerCompanyName</h5>
+                    <small class="text-muted">آمار و پرونده‌های نمایش داده‌شده فقط مربوط به همین شرکت است.</small>
+                </div>
+                <span class="badge bg-light text-muted rounded-pill px-3 py-2">داشبورد اختصاصی هوم‌کر</span>
+            </div>
+        </div>
+
+        <div class="row g-3 g-md-4 mb-4">
+            <div class="col-6 col-lg-3"><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active" class="stat-card stat-link"><div class="stat-icon bg-green"><i class="bi bi-house-heart"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.PartnerActiveHomeCareCount)</h3><p>هوم‌کر فعال</p><span class="stat-hint">در حال دریافت خدمت</span></a></div>
+            <div class="col-6 col-lg-3"><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="today" class="stat-card stat-link"><div class="stat-icon bg-blue"><i class="bi bi-calendar2-check"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.PartnerTodayHomeCareCount)</h3><p>برنامه امروز</p><span class="stat-hint">نیازمند پیگیری امروز</span></a></div>
+            <div class="col-6 col-lg-3"><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="today" class="stat-card stat-link"><div class="stat-icon bg-orange"><i class="bi bi-clipboard2-pulse"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.PartnerPendingReportCount)</h3><p>گزارش ثبت‌نشده</p><span class="stat-hint">برای امروز</span></a></div>
+            <div class="col-6 col-lg-3"><a asp-controller="HomeCarePlans" asp-action="Index" class="stat-card stat-link"><div class="stat-icon bg-purple"><i class="bi bi-heart-pulse"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.PartnerNeedDoctorReviewCount)</h3><p>نیاز به بررسی پزشک</p><span class="stat-hint">از گزارش‌های پرستار</span></a></div>
+        </div>
+
+        <div class="row g-3 g-md-4">
+            <div class="col-xl-7">
+                <div class="panel h-100">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                        <div><h5 class="panel-title m-0"><i class="bi bi-house-heart"></i> هوم‌کرهای فعال شرکت</h5><small class="text-muted">فقط پرونده‌های متصل به شرکت شما نمایش داده می‌شود.</small></div>
+                        <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active" class="btn btn-sm btn-main">مشاهده همه</a>
+                    </div>
+                    @if (!partnerDashboardHomeCares.Any())
+                    {
+                        <div class="empty-state">برای این شرکت هوم‌کر فعالی ثبت نشده است.</div>
+                    }
+                    @foreach (var h in partnerDashboardHomeCares)
+                    {
+                        var todayReportRegistered = h.Visits.Any(v => v.VisitDate.Date == DateTime.Today);
+                        <div class="follow-item d-flex flex-column flex-lg-row justify-content-between gap-3">
+                            <div>
+                                <strong>@h.Patient?.FullName</strong>
+                                <p class="mb-1">@h.HomeCareType | شروع: @h.StartDate.ToPersianDate() | وضعیت: @h.Status</p>
+                                <small>پایان: @(h.EndDate.HasValue ? h.EndDate.Value.ToPersianDate() : "ثبت نشده")</small>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <span class="badge @(todayReportRegistered ? "bg-success" : "bg-warning text-dark")">@(todayReportRegistered ? "گزارش امروز ثبت شده" : "گزارش امروز ثبت نشده")</span>
+                                <a asp-controller="HomeCareVisits" asp-action="Create" asp-route-planId="@h.Id" class="btn btn-sm btn-main">ثبت گزارش</a>
+                                <a asp-controller="HomeCarePlans" asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-light">جزئیات</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="col-xl-5">
+                <div class="panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div><h5 class="panel-title m-0"><i class="bi bi-clipboard2-check"></i> گزارش‌های اخیر</h5><small class="text-muted">آخرین گزارش‌های ثبت‌شده توسط شرکت</small></div>
+                    </div>
+                    @if (!partnerRecentVisits.Any())
+                    {
+                        <div class="empty-state">هنوز گزارشی برای این شرکت ثبت نشده است.</div>
+                    }
+                    @foreach (var v in partnerRecentVisits)
+                    {
+                        <div class="follow-item">
+                            <strong>@v.HomeCarePlan?.Patient?.FullName</strong>
+                            <p class="mb-1">@v.VisitType | @v.VisitDate.ToPersianDateTime() | @v.Status</p>
+                            <small>ثبت‌کننده: @(v.CreatedByUser?.FullName ?? "-")</small>
+                            @if (v.NeedDoctorReview)
+                            {
+                                <span class="badge bg-danger-subtle text-danger ms-2">نیاز به بررسی پزشک</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 g-md-4 mt-1">
+            <div class="col-lg-6">
+                <div class="panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">گزارش‌های امروز</h5><a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="today" class="small text-decoration-none">برنامه امروز</a></div>
+                    @if (!partnerTodayVisits.Any()) { <p class="text-muted mb-0">برای امروز گزارشی ثبت نشده است.</p> }
+                    @foreach (var v in partnerTodayVisits)
+                    {
+                        <div class="follow-item"><strong>@v.HomeCarePlan?.Patient?.FullName</strong><p>@v.VisitDate.ToPersianTime() - @v.VisitType - @v.Status</p><small>@(string.IsNullOrWhiteSpace(v.NurseReport) ? "بدون متن گزارش" : v.NurseReport)</small></div>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="panel h-100">
+                    <h5 class="panel-title mb-3">راهنمای سریع شرکت</h5>
+                    <div class="follow-item"><strong>۱. مشاهده برنامه‌ها</strong><p>از «هوم‌کرهای فعال» یا «برنامه امروز» پرونده‌های ارجاع‌شده به شرکت را ببینید.</p></div>
+                    <div class="follow-item"><strong>۲. ثبت گزارش روزانه</strong><p>برای هر پرونده، دکمه «ثبت گزارش» را بزنید و گزارش پرستار را ثبت کنید.</p></div>
+                    <div class="follow-item"><strong>۳. هشدار پزشکی</strong><p>در صورت نیاز به بررسی پزشک، گزینه مربوط را در گزارش فعال کنید.</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+<div class="dashboard-tabs-shell" data-dashboard-user="@currentUserKey">
+    <div class="dashboard-tabs-toolbar mb-3">
+        <div class="dashboard-tabs-scroll" role="tablist" aria-label="تب‌های داشبورد">
+            <button type="button" class="dashboard-tab-btn active" data-dashboard-tab="urgent"><i class="bi bi-lightning-charge"></i> کارهای فوری</button>
+            @if (showMeetingsTab) { <button type="button" class="dashboard-tab-btn" data-dashboard-tab="meetings"><i class="bi bi-calendar-event"></i> جلسات</button> }
+            @if (showPatientsTab) { <button type="button" class="dashboard-tab-btn" data-dashboard-tab="patients"><i class="bi bi-hospital"></i> بیماران و بستری</button> }
+            @if (showFollowUpTab) { <button type="button" class="dashboard-tab-btn" data-dashboard-tab="followups"><i class="bi bi-telephone"></i> فالواپ</button> }
+            @if (showServicesTab) { <button type="button" class="dashboard-tab-btn" data-dashboard-tab="services"><i class="bi bi-clipboard2-pulse"></i> خدمات و ارجاعات</button> }
+            @if (showHomeCareTab) { <button type="button" class="dashboard-tab-btn" data-dashboard-tab="homecare"><i class="bi bi-house-heart"></i> هوم‌کر</button> }
+            @if (showFinanceTab) { <button type="button" class="dashboard-tab-btn" data-dashboard-tab="finance"><i class="bi bi-bank"></i> مالی و معرف‌ها</button> }
+            @if (showManagerTab) { <button type="button" class="dashboard-tab-btn" data-dashboard-tab="manager"><i class="bi bi-bar-chart-line"></i> گزارش مدیریتی</button> }
+        </div>
+        <button type="button" class="btn btn-sm btn-light rounded-4 dashboard-default-tab-btn"><i class="bi bi-pin-angle"></i> تنظیم تب پیش‌فرض</button>
+    </div>
+
+    <section class="dashboard-tab-panel active" data-dashboard-panel="urgent">
+        @if (smartAlerts.Any())
+        {
+            <div class="panel mb-4 urgent-dashboard-panel">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                    <div>
+                        <h5 class="panel-title m-0"><i class="bi bi-bell-fill text-warning"></i> کارهای فوری و هشدارها</h5>
+                        <small class="text-muted">مواردی که نیاز به اقدام امروز یا بررسی سریع دارند.</small>
+                    </div>
+                    <a asp-controller="Notifications" asp-action="Index" class="btn btn-sm btn-light rounded-4">همه اعلان‌ها</a>
+                </div>
+                <div class="row g-3">
+                    @foreach (var alert in smartAlerts)
+                    {
+                        var priorityClass = alert.Priority == "فوری" ? "alert-danger-soft" : alert.Priority == "مهم" ? "alert-warning-soft" : "alert-info-soft";
+                        <div class="col-md-6 col-xl-4">
+                            <a href="@(alert.Url ?? "#")" class="smart-alert-card @priorityClass">
+                                <span class="smart-alert-badge">@alert.Priority</span>
+                                <strong>@alert.Title</strong>
+                                <small>@alert.Message</small>
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="panel mb-4"><div class="empty-state">فعلاً هشدار فوری برای شما ثبت نشده است.</div></div>
+        }
+
+        <div class="row g-3 g-md-4">
+            <div class="col-6 col-lg-3"><a asp-controller="Patients" asp-action="Index" class="stat-card stat-link"><div class="stat-icon bg-blue"><i class="bi bi-people"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.PatientCount)</h3><p>کل بیماران</p><span class="stat-hint">لیست بیماران</span></a></div>
+            <div class="col-6 col-lg-3"><a asp-controller="FollowUps" asp-action="Index" asp-route-filter="today" class="stat-card stat-link"><div class="stat-icon bg-orange"><i class="bi bi-telephone"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.TodayFollowUpCount)</h3><p>فالواپ امروز</p><span class="stat-hint">مشاهده فالواپ‌های امروز</span></a></div>
+            <div class="col-6 col-lg-3"><a asp-controller="PatientReferrals" asp-action="Index" asp-route-filter="open" class="stat-card stat-link"><div class="stat-icon bg-purple"><i class="bi bi-signpost-split"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.MyOpenReferralCount)</h3><p>مسیرهای باز</p><span class="stat-hint">ارجاعات و مسیر درمان</span></a></div>
+            <div class="col-6 col-lg-3"><a asp-controller="Notifications" asp-action="Index" class="stat-card stat-link"><div class="stat-icon bg-orange"><i class="bi bi-bell"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.UnreadNotificationCount)</h3><p>هشدار باز</p><span class="stat-hint">اعلان‌ها</span></a></div>
+        </div>
+
+        <div class="row g-3 g-md-4 mt-1">
+            <div class="col-lg-6">
+                <div class="panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">اعلان‌های مهم</h5><a asp-controller="Notifications" asp-action="Index" class="small text-decoration-none">همه</a></div>
+                    @if (!notifications.Any()) { <p class="text-muted mb-0">اعلان بازی وجود ندارد.</p> }
+                    @foreach (var n in notifications) { <div class="follow-item"><strong>@n.Title</strong><p>@n.Message</p><small>@n.CreatedAt.ToPersianDateTime()</small><div class="mt-2"><a asp-controller="Notifications" asp-action="MarkRead" asp-route-id="@n.Id" class="btn btn-sm btn-main">مشاهده</a></div></div> }
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">نوبت‌های امروز</h5><a asp-controller="Appointments" asp-action="Create" class="btn btn-sm btn-main">ثبت نوبت</a></div>
+                    <div class="table-responsive-mobile"><table class="table"><thead><tr><th>بیمار</th><th>خدمت</th><th>ساعت</th><th>وضعیت</th></tr></thead><tbody>
+                    @if (!apps.Any()) { <tr><td colspan="4" class="text-muted">برای امروز نوبتی ثبت نشده است.</td></tr> }
+                    @foreach (var item in apps) { <tr><td>@item.Patient?.FullName</td><td>@item.MedicalService?.Title</td><td>@item.AppointmentDate.ToPersianTime()</td><td><span class="badge bg-primary">@item.Status</span></td></tr> }
+                    </tbody></table></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    @if (showMeetingsTab)
+    {
+        <section class="dashboard-tab-panel" data-dashboard-panel="meetings">
+            <div class="row g-3 g-md-4 mb-3">
+                <div class="col-6 col-lg-3"><a asp-controller="Meetings" asp-action="Index" asp-route-filter="today" class="stat-card stat-link"><div class="stat-icon bg-green"><i class="bi bi-calendar-day"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.TodayMeetingCount)</h3><p>جلسات امروز</p><span class="stat-hint">برنامه امروز</span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Meetings" asp-action="Index" asp-route-filter="tomorrow" class="stat-card stat-link"><div class="stat-icon bg-blue"><i class="bi bi-calendar2-event"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.TomorrowMeetingCount)</h3><p>جلسات فردا</p><span class="stat-hint">برنامه فردا</span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Meetings" asp-action="Index" class="stat-card stat-link"><div class="stat-icon bg-purple"><i class="bi bi-calendar-range"></i></div><h3>@PersianDateHelper.ToPersianDigits(upcomingMeetings.Count)</h3><p>جلسات نزدیک</p><span class="stat-hint">مشاهده همه جلسات</span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Meetings" asp-action="Create" class="stat-card stat-link"><div class="stat-icon bg-orange"><i class="bi bi-calendar-plus"></i></div><h3>+</h3><p>ثبت جلسه</p><span class="stat-hint">جلسه و یادآوری جدید</span></a></div>
+            </div>
+        <div class="row g-3 g-md-4 mt-1">
+            <div class="col-12">
+                <div class="panel">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                        <div>
+                            <h5 class="panel-title m-0"><i class="bi bi-calendar-event"></i> جلسات پیش‌رو</h5>
+                            <small class="text-muted">حداکثر سه جلسه نزدیک مرتبط با شما</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge bg-light text-dark rounded-pill px-3 py-2">امروز: @PersianDateHelper.ToPersianDigits(ViewBag.TodayMeetingCount)</span>
+                            <span class="badge bg-light text-dark rounded-pill px-3 py-2">فردا: @PersianDateHelper.ToPersianDigits(ViewBag.TomorrowMeetingCount)</span>
+                            <a asp-controller="Meetings" asp-action="Index" class="btn btn-sm btn-main">مشاهده همه جلسات</a>
+                        </div>
+                    </div>
+                    @if (nextMeetingWithinHour != null)
+                    {
+                        var minutesLeft = Math.Max(0, (int)Math.Ceiling((nextMeetingWithinHour.StartAt - dashboardTehranNow).TotalMinutes));
+                        <a asp-controller="Meetings" asp-action="Details" asp-route-id="@nextMeetingWithinHour.Id" class="alert alert-warning d-flex align-items-center gap-2 text-decoration-none mb-3">
+                            <i class="bi bi-alarm-fill"></i>
+                            <strong>جلسه «@nextMeetingWithinHour.Title» تا @PersianDateHelper.ToPersianDigits(minutesLeft) دقیقه دیگر آغاز می‌شود.</strong>
+                        </a>
+                    }
+                    @if (!upcomingMeetings.Any())
+                    {
+                        <div class="empty-state">جلسه آینده‌ای برای شما ثبت نشده است.</div>
+                    }
+                    else
+                    {
+                        <div class="row g-3">
+                            @foreach (var meeting in upcomingMeetings)
+                            {
+                                <div class="col-md-6 col-xl-4">
+                                    <div class="follow-item h-100">
+                                        <div class="d-flex justify-content-between gap-2 align-items-start">
+                                            <strong>@meeting.Title</strong>
+                                            <span class="badge @(meeting.Priority == "فوری" ? "bg-danger" : meeting.Priority == "مهم" ? "bg-warning text-dark" : "bg-primary-subtle text-primary")">@meeting.Priority</span>
+                                        </div>
+                                        <p class="mb-1 mt-2"><i class="bi bi-calendar3"></i> @meeting.StartAt.ToPersianDateTime()</p>
+                                        <small><i class="bi bi-geo-alt"></i> @(string.IsNullOrWhiteSpace(meeting.Location) ? (meeting.MeetingType == "آنلاین" ? "جلسه آنلاین" : "مکان ثبت نشده") : meeting.Location)</small>
+                                        <div class="mt-3"><a asp-controller="Meetings" asp-action="Details" asp-route-id="@meeting.Id" class="btn btn-sm btn-light">جزئیات جلسه</a></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        </section>
+    }
+
+    @if (showPatientsTab)
+    {
+        <section class="dashboard-tab-panel" data-dashboard-panel="patients">
+            <div class="row g-3 g-md-4 mb-3">
+                <div class="col-6 col-lg-3"><a asp-controller="Patients" asp-action="Index" class="stat-card stat-link"><div class="stat-icon bg-blue"><i class="bi bi-people"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.PatientCount)</h3><p>کل بیماران</p><span class="stat-hint">لیست بیماران</span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="PatientHospitalizations" asp-action="Report" class="stat-card stat-link"><div class="stat-icon bg-green"><i class="bi bi-hospital"></i></div><h3>@PersianDateHelper.ToPersianDigits(reports.ActiveHospitalizations)</h3><p>بستری فعال</p><span class="stat-hint">گزارش و آمار بستری</span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Appointments" asp-action="Index" asp-route-filter="today" class="stat-card stat-link"><div class="stat-icon bg-green"><i class="bi bi-calendar-check"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.TodayAppointmentCount)</h3><p>نوبت امروز</p><span class="stat-hint">ورود به نوبت‌ها</span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Patients" asp-action="Create" class="stat-card stat-link"><div class="stat-icon bg-purple"><i class="bi bi-person-plus"></i></div><h3>+</h3><p>بیمار جدید</p><span class="stat-hint">ثبت بیمار</span></a></div>
+            </div>
+            <div class="panel">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                    <div><h5 class="panel-title m-0">بیماران اخیر</h5><small class="text-muted">جدیدترین بیماران ورودی بالاتر نمایش داده می‌شوند.</small></div>
+                    <a asp-controller="Patients" asp-action="Index" class="btn btn-main">رفتن به لیست کامل بیماران</a>
+                </div>
+                <div class="recent-patient-list">
+                    @if (!recentPatients.Any()) { <div class="empty-state">هنوز بیماری ثبت نشده است.</div> }
+                    @foreach (var p in recentPatients)
+                    {
+                        <div class="recent-patient-item">
+                            <div class="patient-name-cell"><span class="avatar-circle">@p.FirstName.Substring(0, 1)</span><div><b>@p.FullName</b><small>ثبت: @p.CreatedAt.ToPersianDate() | موبایل: @p.Mobile</small><div class="path-chip-wrap mini">@foreach(var r in p.Referrals.Where(x=>x.Status != "انجام شد" && x.Status != "لغو شد").Take(3)){<span class="path-chip">@r.ReferralType</span>}</div></div></div>
+                            <div class="recent-patient-actions"><a asp-controller="PatientReferrals" asp-action="Create" asp-route-patientId="@p.Id" class="btn btn-sm btn-main">ثبت ارجاع</a><a asp-controller="PatientServices" asp-action="Create" asp-route-patientId="@p.Id" class="btn btn-sm btn-light">ثبت خدمت</a><a asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@p.Id" class="btn btn-sm btn-light">فالواپ امروز</a><a asp-controller="HomeCarePlans" asp-action="Create" asp-route-patientId="@p.Id" class="btn btn-sm btn-light">هوم‌کر</a><a asp-controller="Patients" asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-light">پرونده</a></div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (showFollowUpTab)
+    {
+        <section class="dashboard-tab-panel" data-dashboard-panel="followups">
+            <div class="row g-3 g-md-4">
+                <div class="col-lg-7">
+                    <div class="panel h-100"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">فالواپ‌های امروز</h5><a asp-controller="FollowUps" asp-action="Create" class="btn btn-sm btn-main">+ ثبت</a></div>
+                        @if (!follows.Any()) { <p class="text-muted">برای امروز فالواپی ثبت نشده است.</p> }
+                        @foreach (var f in follows) { <div class="follow-item"><strong>@f.Subject</strong><p>@f.Patient?.FullName - @f.FollowUpDate.ToPersianTime() - @f.Status</p><small>مسئول: @(f.AssignedToUser?.FullName ?? "بدون مسئول")</small><div class="mt-2"><a asp-controller="FollowUps" asp-action="Result" asp-route-id="@f.Id" class="btn btn-sm btn-main">درج نتیجه</a></div></div> }
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="panel h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">فالواپ‌های فعال</h5><a asp-controller="FollowUps" asp-action="Index" class="small text-decoration-none">همه</a></div>
+                        @if (!importantFollows.Any()) { <p class="text-muted mb-0">فالواپ فعالی ثبت نشده است.</p> }
+                        @foreach(var f in importantFollows){<div class="follow-item"><strong>@f.Subject</strong><p>@f.Patient?.FullName - @f.FollowUpDate.ToPersianDate()</p><small>مسئول: @(f.AssignedToUser?.FullName ?? "بدون مسئول")</small><div class="mt-2"><a asp-controller="FollowUps" asp-action="Result" asp-route-id="@f.Id" class="btn btn-sm btn-main">درج نتیجه</a></div></div>}
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (showServicesTab)
+    {
+        <section class="dashboard-tab-panel" data-dashboard-panel="services">
+            <div class="row g-3 g-md-4">
+                <div class="col-lg-6"><div class="panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">مسیرهای درمان باز</h5><a asp-controller="PatientReferrals" asp-action="Index" asp-route-filter="open" class="small text-decoration-none">همه</a></div>
+                    @if (!myReferrals.Any()) { <p class="text-muted mb-0">مسیر درمان بازی برای شما ثبت نشده است.</p> }
+                    @foreach (var r in myReferrals) { <div class="follow-item"><strong>@r.DisplayTitle</strong><p>@r.Patient?.FullName - @r.Status</p><small>مسئول: @(r.AssignedToUser?.FullName ?? "بدون مسئول")</small><div class="mt-2"><a asp-controller="PatientReferrals" asp-action="Result" asp-route-id="@r.Id" class="btn btn-sm btn-main">ثبت نتیجه</a></div></div> }
+                </div></div>
+                <div class="col-lg-6"><div class="panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">خدمات اخیر من</h5><a asp-controller="PatientServices" asp-action="Index" asp-route-mine="true" class="small text-decoration-none">همه</a></div>
+                    @if (!myServices.Any()) { <p class="text-muted mb-0">هنوز خدمتی توسط شما ثبت نشده است.</p> }
+                    @foreach (var s in myServices) { <div class="follow-item"><strong>@s.MedicalService?.Title</strong><p>@s.Patient?.FullName - @s.ServiceDate.ToPersianDateTime()</p><div class="mt-2"><a asp-controller="PatientServices" asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-main">ویرایش/نتیجه</a></div></div> }
+                </div></div>
+            </div>
+        </section>
+    }
+
+    @if (showHomeCareTab)
+    {
+        <section class="dashboard-tab-panel homecare-command-center" data-dashboard-panel="homecare">
+            <div class="homecare-section-head mb-3">
+                <div>
+                    <span class="homecare-eyebrow">مرکز کنترل مراقبت در منزل</span>
+                    <h4 class="mb-1">داشبورد هوم‌کر</h4>
+                    <p class="mb-0">بیماران فعال، گزارش‌های پرستاری و موارد نیازمند اقدام را یکجا مدیریت کنید.</p>
+                </div>
+                <div class="homecare-head-actions">
+                    <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active" class="btn btn-main"><i class="bi bi-house-heart"></i> بیماران هوم‌کر</a>
+                    <a asp-controller="HomeCareVisits" asp-action="SelectPlan" class="btn btn-light"><i class="bi bi-clipboard2-plus"></i> ثبت گزارش</a>
+                    @if (isAdmin || isCareCoordinator)
+                    {
+                        <a asp-controller="HomeCarePlans" asp-action="Create" class="btn btn-light"><i class="bi bi-plus-lg"></i> ثبت هوم‌کر</a>
+                    }
+                </div>
+            </div>
+
+            <div class="homecare-metric-grid mb-3">
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active" class="homecare-metric-card metric-success">
+                    <span class="metric-icon"><i class="bi bi-house-heart"></i></span>
+                    <span class="metric-copy"><strong>@PersianDateHelper.ToPersianDigits(ViewBag.ActiveHomeCareCount)</strong><b>هوم‌کر فعال</b><small>بیمار در حال دریافت خدمت</small></span>
+                </a>
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="unassigned" class="homecare-metric-card metric-warning">
+                    <span class="metric-icon"><i class="bi bi-person-exclamation"></i></span>
+                    <span class="metric-copy"><strong>@PersianDateHelper.ToPersianDigits(ViewBag.UnassignedHomeCareCount)</strong><b>بدون پرستار</b><small>نیازمند تخصیص مسئول</small></span>
+                </a>
+                <a asp-controller="HomeCareVisits" asp-action="PhysicianDashboard" class="homecare-metric-card metric-orange">
+                    <span class="metric-icon"><i class="bi bi-hourglass-split"></i></span>
+                    <span class="metric-copy"><strong>@PersianDateHelper.ToPersianDigits(ViewBag.WaitingHomeCarePhysicianReviewCount)</strong><b>منتظر پزشک</b><small>گزارش پرستار برای بررسی</small></span>
+                </a>
+                <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active" class="homecare-metric-card metric-danger">
+                    <span class="metric-icon"><i class="bi bi-envelope-exclamation"></i></span>
+                    <span class="metric-copy"><strong>@PersianDateHelper.ToPersianDigits(ViewBag.UnseenHomeCareOrderCount)</strong><b>دستور دریافت‌نشده</b><small>منتظر تأیید شرکت هوم‌کر</small></span>
+                </a>
+            </div>
+
+            @if ((int)ViewBag.UnassignedHomeCareCount > 0 || (int)ViewBag.WaitingHomeCarePhysicianReviewCount > 0 || (int)ViewBag.UnseenHomeCareOrderCount > 0)
+            {
+                <div class="homecare-action-panel mb-3">
+                    <div class="homecare-action-title"><i class="bi bi-lightning-charge-fill"></i><div><h5>نیازمند اقدام</h5><small>موارد مهمی که بهتر است زودتر پیگیری شوند.</small></div></div>
+                    <div class="homecare-action-list">
+                        @if ((int)ViewBag.UnassignedHomeCareCount > 0)
+                        {
+                            <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="unassigned"><span class="action-dot warning"></span><b>@PersianDateHelper.ToPersianDigits(ViewBag.UnassignedHomeCareCount) بیمار بدون پرستار</b><em>تخصیص پرستار <i class="bi bi-arrow-left"></i></em></a>
+                        }
+                        @if ((int)ViewBag.WaitingHomeCarePhysicianReviewCount > 0)
+                        {
+                            <a asp-controller="HomeCareVisits" asp-action="PhysicianDashboard"><span class="action-dot orange"></span><b>@PersianDateHelper.ToPersianDigits(ViewBag.WaitingHomeCarePhysicianReviewCount) گزارش منتظر پزشک</b><em>مشاهده گزارش‌ها <i class="bi bi-arrow-left"></i></em></a>
+                        }
+                        @if ((int)ViewBag.UnseenHomeCareOrderCount > 0)
+                        {
+                            <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active"><span class="action-dot danger"></span><b>@PersianDateHelper.ToPersianDigits(ViewBag.UnseenHomeCareOrderCount) دستور دریافت‌نشده</b><em>پیگیری دستورها <i class="bi bi-arrow-left"></i></em></a>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="row g-3">
+                <div class="col-xl-7">
+                    <div class="panel homecare-patient-panel h-100">
+                        <div class="homecare-panel-heading">
+                            <div><h5><i class="bi bi-people"></i> هوم‌کرهای فعال</h5><small>نمای سریع از بیماران در حال مراقبت</small></div>
+                            <a asp-controller="HomeCarePlans" asp-action="Index" asp-route-filter="active">مشاهده همه</a>
+                        </div>
+                        @if (!myHomeCares.Any())
+                        {
+                            <div class="empty-state">هوم‌کر فعالی برای شما ثبت نشده است.</div>
+                        }
+                        <div class="homecare-patient-list">
+                            @foreach (var h in myHomeCares)
+                            {
+                                var lastVisit = h.Visits?.OrderByDescending(v => v.VisitDate).FirstOrDefault();
+                                var hasNurse = h.ResponsibleUserId != null;
+                                <article class="homecare-patient-row @(hasNurse ? "" : "needs-assignment")">
+                                    <div class="patient-avatar"><i class="bi bi-person"></i></div>
+                                    <div class="patient-main">
+                                        <div class="patient-title-line"><strong>@h.Patient?.FullName</strong><span class="status-chip @(hasNurse ? "active" : "warning")">@(hasNurse ? "فعال" : "بدون پرستار")</span></div>
+                                        <div class="patient-meta"><span><i class="bi bi-building"></i> @h.CompanyName</span><span><i class="bi bi-person-badge"></i> @(h.ResponsibleUser?.FullName ?? "تخصیص نیافته")</span></div>
+                                        <small>آخرین گزارش: @(lastVisit == null ? "هنوز ثبت نشده" : lastVisit.VisitDate.ToPersianDateTime())</small>
+                                    </div>
+                                    <div class="patient-actions"><a asp-controller="HomeCarePlans" asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-main">ورود به پرونده</a></div>
+                                </article>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-5">
+                    <div class="panel h-100 homecare-review-panel">
+                        <div class="homecare-panel-heading">
+                            <div><h5><i class="bi bi-clipboard2-pulse"></i> آخرین گزارش‌های نیازمند بررسی</h5><small>اولویت با گزارش‌های فوری و جدیدتر است</small></div>
+                            <a asp-controller="HomeCareVisits" asp-action="PhysicianDashboard">همه</a>
+                        </div>
+                        @if (!waitingHomeCarePhysicianReviews.Any())
+                        {
+                            <div class="homecare-all-clear"><i class="bi bi-check2-circle"></i><b>همه گزارش‌ها بررسی شده‌اند</b><small>در حال حاضر گزارش منتظری وجود ندارد.</small></div>
+                        }
+                        @foreach (var v in waitingHomeCarePhysicianReviews.Take(5))
+                        {
+                            <article class="homecare-review-row">
+                                <div class="review-row-top"><strong>@v.HomeCarePlan?.Patient?.FullName</strong><span class="priority-chip @(v.ReportPriority == "فوری" ? "urgent" : v.ReportPriority == "مهم" ? "important" : "normal")">@v.ReportPriority</span></div>
+                                <p>@(string.IsNullOrWhiteSpace(v.NurseReport) ? "بدون متن گزارش" : v.NurseReport)</p>
+                                <div class="review-footer"><small>@v.VisitDate.ToPersianDateTime()</small><div><a asp-controller="HomeCareVisits" asp-action="Details" asp-route-id="@v.Id">جزئیات</a>@if (User.IsInRole(AppRole.Doctor) || isAdmin){<a asp-controller="HomeCareVisits" asp-action="PhysicianOrder" asp-route-id="@v.Id" class="primary">ثبت دستور</a>}</div></div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (showFinanceTab)
+    {
+        <section class="dashboard-tab-panel" data-dashboard-panel="finance">
+            <div class="row g-3 g-md-4 mb-3">
+                <div class="col-6 col-lg-3"><a asp-controller="ReferrerPayments" asp-action="Index" asp-route-status="در انتظار پرداخت" class="stat-card stat-link"><div class="stat-icon bg-purple"><i class="bi bi-bank"></i></div><h3>@PersianDateHelper.ToPersianDigits(ViewBag.PendingReferrerPaymentCount)</h3><p>پرداخت معرف</p><span class="stat-hint">در انتظار بررسی</span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Reports" asp-action="Finance" class="stat-card stat-link"><div class="stat-icon bg-green"><i class="bi bi-graph-up"></i></div><h3>@PersianDateHelper.ToPersianDigits(reports.PendingReferrerPayments)</h3><p>گزارش مالی</p><span class="stat-hint">ورود به گزارشات</span></a></div>
+            </div>
+            <div class="panel">
+                <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">پرداختی‌های معرف</h5><a asp-controller="ReferrerPayments" asp-action="Index" class="small text-decoration-none">همه</a></div>
+                @if (!pendingPayments.Any()) { <p class="text-muted mb-0">پرداخت در انتظار ثبت نشده است.</p> }
+                @foreach (var pay in pendingPayments) { <div class="follow-item"><strong>@pay.Referrer?.FullName</strong><p>@pay.Patient?.FullName - @pay.PaymentReason</p><small>@PersianDateHelper.ToPersianDigits(pay.Amount.ToString("N0")) ریال | @pay.Status</small><div class="mt-2"><a asp-controller="ReferrerPayments" asp-action="Edit" asp-route-id="@pay.Id" class="btn btn-sm btn-main">ثبت/ویرایش پرداخت</a></div></div> }
+            </div>
+        </section>
+    }
+
+    @if (showManagerTab)
+    {
+        <section class="dashboard-tab-panel" data-dashboard-panel="manager">
+            <div class="panel reports-dashboard-embed">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                    <div>
+                        <h5 class="panel-title m-0"><i class="bi bi-bar-chart-line"></i> نمای مدیریتی گزارشات</h5>
+                        <small class="text-muted">خلاصه گزارشات کلیدی سیستم؛ برای جزئیات از منوی گزارشات استفاده کن.</small>
+                    </div>
+                    <a asp-controller="Reports" asp-action="Index" class="btn btn-main">ورود به گزارشات کامل</a>
+                </div>
+                <div class="row g-3 report-mini-stats mb-3">
+                    <div class="col-6 col-lg-3"><a asp-controller="Reports" asp-action="Patients" class="report-mini-card"><span>بیماران فعال</span><strong>@PersianDateHelper.ToPersianDigits(reports.ActivePatients)</strong></a></div>
+                    <div class="col-6 col-lg-3"><a asp-controller="PatientHospitalizations" asp-action="Report" class="report-mini-card"><span>بستری فعال</span><strong>@PersianDateHelper.ToPersianDigits(reports.ActiveHospitalizations)</strong></a></div>
+                    <div class="col-6 col-lg-3"><a asp-controller="Reports" asp-action="FollowUps" class="report-mini-card"><span>فالواپ عقب‌افتاده</span><strong>@PersianDateHelper.ToPersianDigits(reports.OverdueFollowUps)</strong></a></div>
+                    <div class="col-6 col-lg-3"><a asp-controller="Reports" asp-action="Referrals" class="report-mini-card"><span>ارجاعات باز</span><strong>@PersianDateHelper.ToPersianDigits(reports.OpenReferrals)</strong></a></div>
+                </div>
+                <div id="managerDoctorAdmissionsCardHost">
+                    @await Html.PartialAsync("_ManagementDoctorAdmissionsCard", reports)
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 col-xl-4"><div class="report-summary-box"><h6>بیماران بر اساس منبع ورود</h6>@await Html.PartialAsync("~/Views/Reports/_ReportCountList.cshtml", reports.PatientsBySource)</div></div>
+                    <div class="col-md-6 col-xl-4"><div class="report-summary-box"><h6>بستری فعال بر اساس بیمارستان</h6><small class="text-muted d-block mb-2">برای مشاهده بخش‌های هر بیمارستان، روی نام بیمارستان کلیک کن.</small>@await Html.PartialAsync("~/Views/Reports/_ReportGroupedCountList.cshtml", reports.HospitalizationDepartmentGroups)</div></div>
+                    <div class="col-md-6 col-xl-4"><div class="report-summary-box"><h6>فالواپ‌ها بر اساس وضعیت</h6>@await Html.PartialAsync("~/Views/Reports/_ReportCountList.cshtml", reports.FollowUpsByStatus)</div></div>
+                    <div class="col-md-6 col-xl-4"><div class="report-summary-box"><h6>خدمات بر اساس نوع</h6>@await Html.PartialAsync("~/Views/Reports/_ReportCountList.cshtml", reports.ServicesByType)</div></div>
+                    <div class="col-md-6 col-xl-4"><div class="report-summary-box"><h6>هوم‌کر بر اساس وضعیت</h6>@await Html.PartialAsync("~/Views/Reports/_ReportCountList.cshtml", reports.HomeCareByStatus)</div></div>
+                    <div class="col-md-6 col-xl-4"><div class="report-summary-box"><h6>ارجاعات بر اساس نوع</h6>@await Html.PartialAsync("~/Views/Reports/_ReportCountList.cshtml", reports.ReferralsByType)</div></div>
+                </div>
+            </div>
+        </section>
+    }
+</div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const shell = document.querySelector('.dashboard-tabs-shell');
+            if (!shell) return;
+            const userKey = shell.dataset.dashboardUser || 'guest';
+            const storageKey = 'nikan.dashboard.activeTab.' + userKey;
+            const defaultKey = 'nikan.dashboard.defaultTab.' + userKey;
+            const buttons = Array.from(shell.querySelectorAll('.dashboard-tab-btn'));
+            const panels = Array.from(shell.querySelectorAll('.dashboard-tab-panel'));
+            const defaultBtn = shell.querySelector('.dashboard-default-tab-btn');
+
+            function activate(tabName, save) {
+                const btn = buttons.find(x => x.dataset.dashboardTab === tabName) || buttons[0];
+                if (!btn) return;
+                const name = btn.dataset.dashboardTab;
+                buttons.forEach(x => x.classList.toggle('active', x === btn));
+                panels.forEach(x => x.classList.toggle('active', x.dataset.dashboardPanel === name));
+                if (save) localStorage.setItem(storageKey, name);
+            }
+
+            buttons.forEach(btn => btn.addEventListener('click', function () {
+                activate(btn.dataset.dashboardTab, true);
+            }));
+
+            if (defaultBtn) {
+                defaultBtn.addEventListener('click', function () {
+                    const active = shell.querySelector('.dashboard-tab-btn.active');
+                    if (!active) return;
+                    localStorage.setItem(defaultKey, active.dataset.dashboardTab);
+                    defaultBtn.classList.add('saved');
+                    defaultBtn.innerHTML = '<i class="bi bi-check2-circle"></i> تب پیش‌فرض ذخیره شد';
+                    setTimeout(function () {
+                        defaultBtn.classList.remove('saved');
+                        defaultBtn.innerHTML = '<i class="bi bi-pin-angle"></i> تنظیم تب پیش‌فرض';
+                    }, 1800);
+                });
+            }
+
+            const urlTab = new URLSearchParams(window.location.search).get('dashboardTab');
+            const initialTab = urlTab || localStorage.getItem(defaultKey) || localStorage.getItem(storageKey) || 'urgent';
+            activate(initialTab, false);
+
+            async function refreshManagerDoctorAdmissionsCard(form) {
+                const host = document.getElementById('managerDoctorAdmissionsCardHost');
+                const card = document.getElementById('managerDoctorAdmissionsCard');
+                if (!host || !card || !form) return;
+
+                const refreshUrl = card.dataset.refreshUrl || '/Home/ManagementDoctorAdmissionsCard';
+                const formData = new FormData(form);
+                formData.delete('dashboardTab');
+                const query = new URLSearchParams(formData).toString();
+                const url = query ? (refreshUrl + '?' + query) : refreshUrl;
+
+                card.classList.add('manager-card-loading');
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) throw new Error('خطا در دریافت گزارش');
+                    host.innerHTML = await response.text();
+                    document.dispatchEvent(new CustomEvent('nikan:content-updated', { detail: { root: host } }));
+                    if (window.NikanSearchableSelect && typeof window.NikanSearchableSelect.refresh === 'function') window.NikanSearchableSelect.refresh(host);
+                    if (window.NikanTableSort && typeof window.NikanTableSort.refresh === 'function') window.NikanTableSort.refresh(host);
+                    activate('manager', true);
+
+                    const pageUrl = new URL(window.location.href);
+                    const hospital = formData.get('managerHospitalName') || '';
+                    const ward = formData.get('managerWardName') || '';
+                    if (hospital) pageUrl.searchParams.set('managerHospitalName', hospital); else pageUrl.searchParams.delete('managerHospitalName');
+                    if (ward) pageUrl.searchParams.set('managerWardName', ward); else pageUrl.searchParams.delete('managerWardName');
+                    pageUrl.searchParams.set('dashboardTab', 'manager');
+                    window.history.replaceState({}, '', pageUrl);
+                } catch (error) {
+                    console.error(error);
+                    alert('به‌روزرسانی کارت گزارش مدیریتی انجام نشد. دوباره تلاش کن.');
+                } finally {
+                    const freshCard = document.getElementById('managerDoctorAdmissionsCard');
+                    if (freshCard) freshCard.classList.remove('manager-card-loading');
+                }
+            }
+
+            document.addEventListener('submit', function (event) {
+                const form = event.target.closest('form[data-ajax-manager-card="true"]');
+                if (!form) return;
+                event.preventDefault();
+                refreshManagerDoctorAdmissionsCard(form);
+            });
+
+            document.addEventListener('change', function (event) {
+                const select = event.target.closest('[data-manager-card-filter="true"]');
+                if (!select) return;
+                const form = select.closest('form[data-ajax-manager-card="true"]');
+                if (!form) return;
+                if (select.name === 'managerHospitalName') {
+                    const wardSelect = form.querySelector('[name="managerWardName"]');
+                    if (wardSelect) wardSelect.value = '';
+                }
+                refreshManagerDoctorAdmissionsCard(form);
+            });
+        })();
+    </script>
+}

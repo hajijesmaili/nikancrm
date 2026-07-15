@@ -1,0 +1,46 @@
+@model List<PrescriptionRequest>
+@{
+    ViewData["Title"] = "گزارش نسخه‌ها";
+    DateTime? fromDate = ViewBag.FromDate as DateTime?;
+    DateTime? toDate = ViewBag.ToDate as DateTime?;
+    var status = ViewBag.Status as string;
+    var smsStatus = ViewBag.SmsStatus as string;
+    var doctor = ViewBag.Doctor as string;
+    var insurance = ViewBag.Insurance as string;
+    var statusOptions = ViewBag.StatusOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var smsStatusOptions = ViewBag.SmsStatusOptions as IEnumerable<string> ?? Array.Empty<string>();
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = "گزارش نسخه‌ها",
+    Description = "گزارش مدیریتی نسخه‌ها، وضعیت پیامک، بیمه و پزشک",
+    Actions = new List<PageHeaderActionViewModel> { new() { Text = "بازگشت به نسخه‌ها", Icon = "bi-list", ActionName = "Index", ControllerName = "PrescriptionRequests", CssClass = "btn btn-light" } }
+})
+<div class="dashboard-stat-grid mb-3">
+    <div class="dashboard-stat-card"><span>کل نسخه‌ها</span><strong>@PersianDateHelper.ToPersianDigits(((int)ViewBag.Total).ToString())</strong></div>
+    <div class="dashboard-stat-card"><span>ارسال موفق</span><strong>@PersianDateHelper.ToPersianDigits(((int)ViewBag.SmsSuccess).ToString())</strong></div>
+    <div class="dashboard-stat-card"><span>ارسال ناموفق</span><strong>@PersianDateHelper.ToPersianDigits(((int)ViewBag.SmsFailed).ToString())</strong></div>
+    <div class="dashboard-stat-card"><span>نسخه رایگان</span><strong>@PersianDateHelper.ToPersianDigits(((int)ViewBag.FreeCount).ToString())</strong></div>
+    <div class="dashboard-stat-card"><span>پزشکان فعال</span><strong>@PersianDateHelper.ToPersianDigits(((int)ViewBag.ActiveDoctors).ToString())</strong></div>
+    <div class="dashboard-stat-card"><span>بیمه‌های فعال</span><strong>@PersianDateHelper.ToPersianDigits(((int)ViewBag.ActiveInsurances).ToString())</strong></div>
+</div>
+<form method="get" class="panel nikan-filter-card">
+    <div class="nikan-filter-grid">
+        <div><label>پزشک</label><input name="doctor" value="@doctor" class="form-control" /></div>
+        <div><label>بیمه</label><input name="insurance" value="@insurance" class="form-control" /></div>
+        <div><label>وضعیت نسخه</label><select name="status" class="form-select"><option value="">همه</option>@foreach(var item in statusOptions){<option value="@item" selected="@(status==item)">@item</option>}</select></div>
+        <div><label>وضعیت پیامک</label><select name="smsStatus" class="form-select"><option value="">همه</option>@foreach(var item in smsStatusOptions){<option value="@item" selected="@(smsStatus==item)">@item</option>}</select></div>
+        <div><label>از تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="fromReportDate" value="@(fromDate.HasValue ? fromDate.Value.ToPersianDate() : string.Empty)" /><input id="fromReportDate" type="hidden" name="fromDate" value="@fromDate.ToIsoDate()" /></div>
+        <div><label>تا تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="toReportDate" value="@(toDate.HasValue ? toDate.Value.ToPersianDate() : string.Empty)" /><input id="toReportDate" type="hidden" name="toDate" value="@toDate.ToIsoDate()" /></div>
+    </div>
+    <div class="nikan-filter-actions"><button class="btn btn-main"><i class="bi bi-search"></i> اعمال فیلتر</button><button type="button" onclick="window.print()" class="btn btn-light"><i class="bi bi-printer"></i> چاپ / PDF</button></div>
+</form>
+<div class="panel desktop-table mt-3">
+    <table class="table nikan-table"><thead><tr><th>شماره نسخه</th><th>بیمار</th><th>موبایل</th><th>پزشک</th><th>بیمه</th><th>تاریخ</th><th>وضعیت</th><th>پیامک</th><th>تاریخ ارسال</th></tr></thead><tbody>
+    @foreach (var item in Model)
+    {
+        var mobile = !string.IsNullOrWhiteSpace(item.CompanionMobile) ? item.CompanionMobile : (!string.IsNullOrWhiteSpace(item.Patient?.FollowUpPreferredMobile) ? item.Patient.FollowUpPreferredMobile : item.Patient?.Mobile);
+        <tr><td>@(item.PrescriptionNumber ?? item.PrescriptionTrackingCode ?? $"RX-{item.Id}")</td><td>@item.Patient?.FullName</td><td dir="ltr">@mobile</td><td>@(item.Doctor?.FullName ?? "-")</td><td>@(item.InsuranceType ?? "-")</td><td>@item.RequestDate.ToPersianDateTime()</td><td>@item.Status</td><td>@item.SmsStatus</td><td>@(item.SmsSentAt.HasValue ? item.SmsSentAt.Value.ToPersianDateTime() : "-")</td></tr>
+    }
+    </tbody></table>
+</div>

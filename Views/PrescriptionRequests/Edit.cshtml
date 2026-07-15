@@ -1,0 +1,22 @@
+@model PrescriptionRequest
+@{
+    ViewData["Title"] = "ویرایش درخواست نسخه";
+}
+
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = "ویرایش درخواست نسخه",
+    Description = "ثبت کد رهگیری نسخه، وضعیت پرداخت و آماده‌سازی پیامک بیمار",
+    BackAction = "Index",
+    BackController = "PrescriptionRequests"
+})
+
+<div class="panel nikan-form-panel">
+    <form asp-action="Edit" method="post">
+        @await Html.PartialAsync("_Form", Model)
+    </form>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

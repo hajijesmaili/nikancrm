@@ -1,0 +1,290 @@
+@model NikanCRM.ViewModels.PublicPrescriptionRequestViewModel
+@{
+    Layout = "_PublicPrescriptionLayout";
+    ViewData["Title"] = "درخواست نسخه";
+}
+
+<section class="public-rx-pro-page public-prescription-page">
+    <header class="public-rx-pro-topbar">
+        <a href="/services" class="public-rx-pro-brand" aria-label="نیکان سلامت">
+            <img src="~/images/nikan-logo.png" alt="لوگوی نیکان سلامت" />
+            <span>
+                <strong>نیکان سلامت</strong>
+                <small>درگاه خدمات درمانی</small>
+            </span>
+        </a>
+        <div class="public-rx-pro-nav">
+            <a href="/services">خدمات</a>
+            <a href="/rx">درخواست نسخه</a>
+        </div>
+    </header>
+
+    <div class="public-rx-pro-hero">
+        <div class="public-rx-pro-hero-content">
+            <span class="public-rx-pro-eyebrow"><i class="bi bi-shield-check"></i> فرم امن و محرمانه</span>
+            <h1>درخواست نسخه پزشکی</h1>
+            <p>اطلاعات ضروری بیمار را ثبت کنید. پس از بررسی پرداخت و ثبت نسخه، کد رهگیری برای بیمار پیامک می‌شود.</p>
+            <div class="public-rx-pro-trust-row">
+                <span><i class="bi bi-person-vcard"></i> تمرکز بر اطلاعات بیمار</span>
+                <span><i class="bi bi-credit-card"></i> کارت‌به‌کارت و آپلود فیش</span>
+                <span><i class="bi bi-chat-dots"></i> ارسال پیامک کد رهگیری</span>
+            </div>
+        </div>
+        <div class="public-rx-pro-hero-visual" aria-hidden="true">
+            <i class="bi bi-clipboard2-pulse"></i>
+        </div>
+    </div>
+
+    <form asp-action="Public" method="post" enctype="multipart/form-data" class="public-rx-pro-form" autocomplete="off">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="FormRenderedAtTicks" />
+        <input type="text" asp-for="Website" class="nikan-hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+        <div class="public-rx-pro-main">
+            <div class="public-rx-pro-card public-rx-pro-patient-card">
+                <div class="public-rx-pro-card-head">
+                    <div class="public-rx-pro-card-icon"><i class="bi bi-person-vcard"></i></div>
+                    <div>
+                        <h2>اطلاعات بیمار</h2>
+                        <p>برای ثبت درخواست، همین چند مورد کافی است.</p>
+                    </div>
+                </div>
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="public-rx-pro-grid">
+                    <div class="form-group">
+                        <label asp-for="PatientNationalCode" class="form-label"></label>
+                        <div class="public-rx-input-icon">
+                            <input asp-for="PatientNationalCode" class="form-control" inputmode="numeric" placeholder="کد ملی ۱۰ رقمی بیمار" />
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <span asp-validation-for="PatientNationalCode" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="PatientMobile" class="form-label"></label>
+                        <div class="public-rx-input-icon">
+                            <input asp-for="PatientMobile" class="form-control" inputmode="tel" placeholder="09xxxxxxxxx" />
+                            <i class="bi bi-phone"></i>
+                        </div>
+                        <span asp-validation-for="PatientMobile" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="InsuranceType" class="form-label"></label>
+                        <div class="public-rx-input-icon">
+                            <select asp-for="InsuranceType" class="form-select" asp-items="ViewBag.InsuranceTypes">
+                                <option value="">انتخاب نوع بیمه</option>
+                            </select>
+                            <i class="bi bi-shield-plus"></i>
+                        </div>
+                        <span asp-validation-for="InsuranceType" class="text-danger"></span>
+                    </div>
+                    <div class="form-group public-rx-insurance-other" id="insuranceOtherBox">
+                        <label asp-for="InsuranceOtherTitle" class="form-label"></label>
+                        <div class="public-rx-input-icon">
+                            <input asp-for="InsuranceOtherTitle" class="form-control" placeholder="اگر نوع بیمه سایر است، عنوان بیمه را بنویسید" />
+                            <i class="bi bi-pencil-square"></i>
+                        </div>
+                        <span asp-validation-for="InsuranceOtherTitle" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="RequestDescription" class="form-label">توضیحات نسخه <small class="text-muted fw-normal">(یا فایل ضمیمه الزامی است)</small></label>
+                        <div class="public-rx-input-icon">
+                            <textarea asp-for="RequestDescription" class="form-control public-rx-description" rows="5" placeholder="نام داروها، توضیح پزشک، تمدید نسخه، شرح کوتاه نیاز نسخه یا توضیحات کاردکس را وارد کنید"></textarea>
+                            <i class="bi bi-chat-left-text"></i>
+                        </div>
+                        <span asp-validation-for="RequestDescription" class="text-danger"></span>
+                    </div>
+                    <div class="form-group public-rx-pro-wide">
+                        <label asp-for="PrescriptionFiles" class="form-label">آپلود مدارک نسخه <small class="text-muted fw-normal">(یا توضیحات نسخه الزامی است)</small></label>
+                        <div class="public-rx-upload-box">
+                            <i class="bi bi-cloud-arrow-up"></i>
+                            <div>
+                                <strong>آپلود مدارک نسخه، تصویر داروها یا کاردکس</strong>
+                                <span>در صورت نداشتن توضیحات نسخه، حداقل یک فایل مانند تصویر کاردکس یا مدارک پزشکی بارگذاری کنید.</span>
+                            </div>
+                            <input asp-for="PrescriptionFiles" type="file" class="form-control" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" />
+                        </div>
+                        <span asp-validation-for="PrescriptionFiles" class="text-danger"></span>
+                        <div class="form-text">حداقل یکی از دو مورد «توضیحات نسخه» یا «فایل ضمیمه» الزامی است. فرمت مجاز: تصویر یا PDF، حداکثر ۸ فایل و هر فایل تا ۶ مگابایت.</div>
+                    </div>
+                </div>
+
+                <div class="public-rx-pro-inline-note">
+                    <i class="bi bi-info-circle"></i>
+                    <span>اگر بیمار قبلاً در نیکان سلامت پرونده داشته باشد، اطلاعات تکمیلی هنگام بررسی درخواست کامل می‌شود.</span>
+                </div>
+            </div>
+
+            <details class="public-rx-pro-accordion">
+                <summary>
+                    <span><i class="bi bi-plus-circle"></i> اطلاعات تکمیلی بیمار</span>
+                    <small>اختیاری</small>
+                </summary>
+                <div class="public-rx-pro-grid mt-3">
+                    <div class="form-group">
+                        <label asp-for="PatientFirstName" class="form-label"></label>
+                        <input asp-for="PatientFirstName" class="form-control" placeholder="اختیاری" />
+                        <span asp-validation-for="PatientFirstName" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="PatientLastName" class="form-label"></label>
+                        <input asp-for="PatientLastName" class="form-control" placeholder="اختیاری" />
+                        <span asp-validation-for="PatientLastName" class="text-danger"></span>
+                    </div>
+                </div>
+            </details>
+
+            <details class="public-rx-pro-accordion">
+                <summary>
+                    <span><i class="bi bi-people"></i> درخواست را همراه بیمار ثبت می‌کند؟</span>
+                    <small>در صورت نیاز</small>
+                </summary>
+                <div class="public-rx-companion-toggle mt-3">
+                    <input asp-for="IsCompanionRequest" class="form-check-input" />
+                    <label asp-for="IsCompanionRequest" class="form-check-label"></label>
+                </div>
+                <div class="public-rx-pro-grid mt-3">
+                    <div class="form-group">
+                        <label asp-for="CompanionName" class="form-label"></label>
+                        <input asp-for="CompanionName" class="form-control" placeholder="اختیاری" />
+                        <span asp-validation-for="CompanionName" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="CompanionMobile" class="form-label"></label>
+                        <input asp-for="CompanionMobile" class="form-control" inputmode="tel" placeholder="اختیاری" />
+                        <span asp-validation-for="CompanionMobile" class="text-danger"></span>
+                    </div>
+                    <div class="form-group public-rx-pro-wide">
+                        <label asp-for="CompanionRelation" class="form-label"></label>
+                        <input asp-for="CompanionRelation" class="form-control" placeholder="مثلاً فرزند، همسر، پدر، مادر" />
+                        <span asp-validation-for="CompanionRelation" class="text-danger"></span>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <aside class="public-rx-pro-side">
+            <div class="public-rx-pro-card public-rx-pro-payment-card">
+                <div class="public-rx-pro-card-head">
+                    <div class="public-rx-pro-card-icon public-rx-pro-card-icon-payment"><i class="bi bi-bank"></i></div>
+                    <div>
+                        <h2>پرداخت کارت‌به‌کارت</h2>
+                        <p>پس از پرداخت، شماره پیگیری یا تصویر فیش را ثبت کنید.</p>
+                    </div>
+                </div>
+
+                <div class="public-rx-pro-payment-summary">
+                    <div>
+                        <span>مبلغ قابل پرداخت</span>
+                        <strong>@Model.DefaultAmount.ToString("N0") ریال</strong>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.PaymentBankName))
+                    {
+                        <div>
+                            <span>بانک</span>
+                            <strong>@Model.PaymentBankName</strong>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.PaymentAccountOwner))
+                    {
+                        <div>
+                            <span>صاحب حساب</span>
+                            <strong>@Model.PaymentAccountOwner</strong>
+                        </div>
+                    }
+                    <div>
+                        <span>شماره کارت مقصد</span>
+                        @if (!string.IsNullOrWhiteSpace(Model.DestinationCardNumber))
+                        {
+                            <strong dir="ltr">@Model.DestinationCardNumber</strong>
+                        }
+                        else
+                        {
+                            <strong>پس از هماهنگی اعلام می‌شود</strong>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.PaymentIban))
+                    {
+                        <div>
+                            <span>شماره شبا</span>
+                            <strong dir="ltr">@Model.PaymentIban</strong>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.PaymentAccountNumber))
+                    {
+                        <div>
+                            <span>شماره حساب</span>
+                            <strong dir="ltr">@Model.PaymentAccountNumber</strong>
+                        </div>
+                    }
+                </div>
+
+                <div class="public-rx-pro-payment-steps">
+                    @if (!string.IsNullOrWhiteSpace(Model.PaymentGuideText))
+                    {
+                        <span><b><i class="bi bi-info-lg"></i></b> @Model.PaymentGuideText</span>
+                    }
+                    else
+                    {
+                        <span><b>۱</b> مبلغ را کارت‌به‌کارت کنید</span>
+                    }
+                    <span><b>۲</b> شماره پیگیری یا فیش را ثبت کنید</span>
+                    <span><b>۳</b> منتظر پیامک کد رهگیری بمانید</span>
+                </div>
+
+                <div class="public-rx-pro-payment-fields">
+                    <div class="form-group">
+                        <label asp-for="PaymentTrackingNumber" class="form-label"></label>
+                        <input asp-for="PaymentTrackingNumber" class="form-control" placeholder="شماره پیگیری کارت‌به‌کارت" />
+                        <span asp-validation-for="PaymentTrackingNumber" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="PaymentReceiptFile" class="form-label"></label>
+                        <input asp-for="PaymentReceiptFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf" />
+                        <span asp-validation-for="PaymentReceiptFile" class="text-danger"></span>
+                        <div class="form-text">فرمت مجاز: تصویر یا PDF، حداکثر ۳ مگابایت.</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn public-rx-pro-submit">
+                    <i class="bi bi-send-check"></i>
+                    ثبت درخواست نسخه
+                </button>
+            </div>
+
+            <div class="public-rx-pro-help-card">
+                <i class="bi bi-headset"></i>
+                <div>
+                    <strong>نیاز به راهنمایی دارید؟</strong>
+                    <span>پس از ثبت درخواست، وضعیت از طریق پیامک اطلاع‌رسانی می‌شود.</span>
+                </div>
+            </div>
+        </aside>
+    </form>
+</section>
+
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const insuranceSelect = document.getElementById('InsuranceType');
+            const otherBox = document.getElementById('insuranceOtherBox');
+            const otherInput = document.getElementById('InsuranceOtherTitle');
+            function syncInsuranceOther() {
+                const isOther = insuranceSelect && insuranceSelect.value === 'سایر';
+                if (otherBox) otherBox.classList.toggle('is-visible', !!isOther);
+                if (otherInput) {
+                    otherInput.required = !!isOther;
+                    if (!isOther) otherInput.value = '';
+                    if (isOther) setTimeout(() => otherInput.focus(), 80);
+                }
+            }
+            if (insuranceSelect) {
+                insuranceSelect.addEventListener('change', syncInsuranceOther);
+                syncInsuranceOther();
+            }
+        })();
+    </script>
+}

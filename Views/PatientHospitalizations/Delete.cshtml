@@ -1,0 +1,18 @@
+@model PatientHospitalization
+@{ ViewData["Title"] = "حذف سابقه بستری"; }
+
+<div class="panel form-panel">
+    <h4>حذف سابقه بستری</h4>
+    <p>
+        آیا از حذف سابقه بستری بیمار
+        <b>@Model.Patient?.FullName</b>
+        در بیمارستان
+        <b>@Model.HospitalName</b>
+        مطمئن هستید؟
+    </p>
+    <form asp-action="Delete" method="post"><input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+        <input type="hidden" asp-for="Id" />
+        <button class="btn btn-danger">حذف</button>
+        <a href="@(ViewBag.ReturnUrl ?? Url.Action("Details", "Patients", new { id = Model.PatientId }))" class="btn btn-light">انصراف</a>
+    </form>
+</div>

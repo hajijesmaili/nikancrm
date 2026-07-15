@@ -1,0 +1,370 @@
+@model FollowUp
+@{
+    ViewData["Title"] = "درج نتیجه فالواپ";
+    var latestHospitalization = ViewBag.LatestHospitalization as PatientHospitalization;
+    var previousFollowUps = ViewBag.PreviousFollowUps as IEnumerable<FollowUp> ?? Enumerable.Empty<FollowUp>();
+    var recentServices = ViewBag.RecentServices as IEnumerable<PatientServiceRecord> ?? Enumerable.Empty<PatientServiceRecord>();
+    var openReferrals = ViewBag.OpenReferrals as IEnumerable<PatientReferral> ?? Enumerable.Empty<PatientReferral>();
+    var medicalHistory = ViewBag.MedicalHistory as PatientMedicalHistory;
+    var stopFollowUp = ViewBag.StopFollowUp as bool? ?? Model.IsStopped;
+    var registerNewFollowUpMobile = ViewBag.RegisterNewFollowUpMobile is bool rb && rb;
+    var preferredMobileValue = (ViewBag.FollowUpPreferredMobile as string) ?? Model.Patient?.FollowUpPreferredMobile ?? string.Empty;
+    var contactNameValue = (ViewBag.FollowUpContactName as string) ?? Model.Patient?.FollowUpContactName ?? string.Empty;
+    var contactRelationValue = (ViewBag.FollowUpContactRelation as string) ?? Model.Patient?.FollowUpContactRelation ?? string.Empty;
+    var contactPhoneToShow = Model.Patient?.FollowUpPreferredMobile ?? Model.Patient?.Mobile;
+    var returnUrl = ViewBag.ReturnUrl as string;
+    var nextFollowUpOtherSubjectValue = ViewBag.NextFollowUpOtherSubject as string ?? string.Empty;
+    var backUrl = !string.IsNullOrWhiteSpace(returnUrl) ? returnUrl : Url.Action("Index", "FollowUps");
+}
+
+<div class="page-header">
+    <div>
+        <h4>درج نتیجه فالواپ</h4>
+        <p>@Model.Patient?.FullName - @Model.Subject</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (Model.PatientId > 0)
+        {
+            <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn-back btn btn-light">پرونده بیمار</a>
+        }
+        <a href="@backUrl" class="btn-back btn btn-light">بازگشت</a>
+    </div>
+</div>
+
+<div class="followup-workspace">
+    <div class="followup-context">
+        <div class="context-card patient-quick-card">
+            <div class="context-card-title">
+                <i class="bi bi-person-heart"></i>
+                <span>خلاصه سریع بیمار</span>
+            </div>
+            <div class="patient-call-row">
+                <div>
+                    <strong>@Model.Patient?.FullName</strong>
+                    <small>@(Model.Patient?.NavigationStatus ?? "بدون وضعیت")</small>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(contactPhoneToShow))
+                {
+                    <a class="phone-call-chip" href="tel:@contactPhoneToShow">
+                        <i class="bi bi-telephone"></i>
+                        @PersianDateHelper.ToPersianDigits(contactPhoneToShow)
+                    </a>
+                }
+            </div>
+            @if (Model.IsStopped)
+            {
+                <div class="followup-stopped-alert"><i class="bi bi-slash-circle"></i> این بیمار/مورد قبلاً قطع فالواپ شده است.</div>
+            }
+            <div class="context-info-grid">
+                <div><b>موضوع فعلی</b><span>@Model.Subject</span></div>
+                <div><b>تاریخ فالواپ</b><span>@Model.FollowUpDate.ToPersianDateTime()</span></div>
+                <div><b>مسئول</b><span>@(Model.AssignedToUser?.FullName ?? "بدون مسئول")</span></div>
+                <div><b>ارجاع مرتبط</b><span>@(Model.PatientReferral?.DisplayTitle ?? "فالواپ عمومی")</span></div>
+                <div><b>شماره تماس فالواپ</b><span>@(string.IsNullOrWhiteSpace(contactPhoneToShow) ? "ثبت نشده" : PersianDateHelper.ToPersianDigits(contactPhoneToShow))</span></div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="context-note"><b>توضیحات اولیه:</b> @Model.Description</div>
+            }
+        </div>
+
+        <div class="context-card">
+            <div class="context-card-title">
+                <i class="bi bi-hospital"></i>
+                <span>آخرین بستری</span>
+            </div>
+            @if (latestHospitalization == null)
+            {
+                <div class="context-empty">سوابق بستری برای این بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="summary-list compact-summary">
+                    <div><b>بیمارستان</b><span>@latestHospitalization.HospitalName</span></div>
+                    <div><b>بخش</b><span>@(latestHospitalization.WardName ?? "ثبت نشده")</span></div>
+                    <div><b>وضعیت</b><span>@latestHospitalization.Status</span></div>
+                    <div><b>تاریخ بستری</b><span>@latestHospitalization.AdmissionDate.ToPersianDate()</span></div>
+                    <div><b>تاریخ ترخیص</b><span>@latestHospitalization.DischargeDate.ToPersianDate()</span></div>
+                    @if (!string.IsNullOrWhiteSpace(latestHospitalization.FinalDiagnosis))
+                    {
+                        <div><b>تشخیص نهایی</b><span>@latestHospitalization.FinalDiagnosis</span></div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="context-card">
+            <div class="context-card-title">
+                <i class="bi bi-clock-history"></i>
+                <span>تاریخچه فالواپ‌های قبلی</span>
+            </div>
+            @if (!previousFollowUps.Any())
+            {
+                <div class="context-empty">فالواپ قبلی برای این بیمار ثبت نشده است.</div>
+            }
+            else
+            {
+                <div class="followup-mini-timeline">
+                    @foreach (var f in previousFollowUps)
+                    {
+                        <div class="followup-mini-item">
+                            <div class="followup-mini-date">@f.FollowUpDate.ToPersianDateTime()</div>
+                            <strong>@f.Subject</strong>
+                            <span>@f.Status - @(f.AssignedToUser?.FullName ?? "بدون مسئول")</span>
+                            @if (!string.IsNullOrWhiteSpace(f.Result))
+                            {
+                                <p>@f.Result</p>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(f.Description))
+                            {
+                                <p>@f.Description</p>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="followup-main-form">
+        <div class="panel mb-3">
+            <h5 class="panel-title">نکات تکمیلی بیمار</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="context-card inner-card">
+                        <div class="context-card-title"><i class="bi bi-diagram-3"></i><span>ارجاعات باز</span></div>
+                        @if (!openReferrals.Any())
+                        {
+                            <div class="context-empty">ارجاع باز وجود ندارد.</div>
+                        }
+                        else
+                        {
+                            @foreach (var r in openReferrals)
+                            {
+                                <div class="mini-row-item">
+                                    <strong>@r.DisplayTitle</strong>
+                                    <small>@r.Status - @(r.AssignedToUser?.FullName ?? "بدون مسئول")</small>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="context-card inner-card">
+                        <div class="context-card-title"><i class="bi bi-clipboard2-pulse"></i><span>آخرین خدمات</span></div>
+                        @if (!recentServices.Any())
+                        {
+                            <div class="context-empty">خدمتی ثبت نشده است.</div>
+                        }
+                        else
+                        {
+                            @foreach (var s in recentServices)
+                            {
+                                <div class="mini-row-item">
+                                    <strong>@(s.MedicalService?.Title ?? "خدمت") @(string.IsNullOrWhiteSpace(s.SessionDisplay) ? "" : $"- {s.SessionDisplay}")</strong>
+                                    <small>@s.ServiceDate.ToPersianDateTime() - @s.Status</small>
+                                    @if (!string.IsNullOrWhiteSpace(s.Result))
+                                    {
+                                        <p>@s.Result</p>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+                @if (medicalHistory != null)
+                {
+                    <div class="col-12">
+                        <div class="context-note">
+                            <b>خلاصه شرح حال:</b>
+                            @(string.IsNullOrWhiteSpace(medicalHistory.ChiefComplaint) ? "شرح حال اصلی ثبت نشده است." : medicalHistory.ChiefComplaint)
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="panel">
+            <h5 class="panel-title">فرم ثبت نتیجه فالواپ فعلی</h5>
+            <form asp-action="Result" method="post" id="followUpResultForm">
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">وضعیت جدید</label>
+                        <select name="status" id="followUpStatusSelect" class="form-select" asp-items="ViewBag.Statuses"></select>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check followup-stop-check">
+                            <input class="form-check-input" type="checkbox" id="stopFollowUp" name="stopFollowUp" value="true" @(stopFollowUp ? "checked" : "") />
+                            <label class="form-check-label" for="stopFollowUp">قطع فالواپ؛ برای این مورد فالواپ بعدی ساخته نشود</label>
+                        </div>
+                        <div class="form-text" id="followUpStatusBehaviorHint">رفتار این وضعیت از مقادیر پایه / وضعیت‌های فالواپ خوانده می‌شود.</div>
+                    </div>
+
+                    <div class="col-md-6 next-followup-field">
+                        <label class="form-label">تاریخ فالواپ / تماس بعدی</label>
+                        <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="nextFollowUpDate" value="@(Model.NextFollowUpDate.HasValue ? Model.NextFollowUpDate.ToPersianDateTime() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" />
+                        <input id="nextFollowUpDate" name="nextFollowUpDate" type="hidden" value="@Model.NextFollowUpDate.ToIsoDateTime()" />
+                        @Html.ValidationMessage("nextFollowUpDate", null, new { @class = "text-danger small" })
+                        <div class="form-text">برای «پاسخ نداد - نیاز به تماس مجدد»، همین تاریخ به عنوان موعد تماس مجدد همین فالواپ ثبت می‌شود.</div>
+                    </div>
+
+                    <div class="col-md-6 next-followup-field">
+                        <label class="form-label">دلیل / موضوع فالواپ یا تماس بعدی</label>
+                        <select name="nextFollowUpReason" asp-items="ViewBag.FollowUpReasons" class="form-select searchable-select" id="nextFollowUpReasonSelect">
+                            <option value="">انتخاب دلیل فالواپ بعدی</option>
+                        </select>
+                        <div class="form-text">اگر «سایر» را انتخاب کنی، شرح موضوع را بنویس؛ در این حالت تاریخ فالواپ بعدی اجباری نیست.</div>
+                    </div>
+
+                    <div class="col-12 next-followup-field" id="nextFollowUpOtherSubjectBox">
+                        <label class="form-label">شرح موضوع سایر</label>
+                        <input type="text" name="nextFollowUpOtherSubject" value="@nextFollowUpOtherSubjectValue" class="form-control" placeholder="مثلاً: هماهنگی با پزشک اصلی / پیگیری آزمایش / تماس موردی" />
+                        @Html.ValidationMessage("nextFollowUpOtherSubject", null, new { @class = "text-danger small" })
+                        <div class="form-text">این متن به عنوان موضوع اختصاصی ثبت می‌شود. اگر تاریخ وارد نکنی، فقط نتیجه فعلی ثبت می‌شود و فالواپ بعدی ساخته نمی‌شود.</div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="followup-contact-toggle-card">
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="registerNewFollowUpMobile" name="registerNewFollowUpMobile" value="true" @(registerNewFollowUpMobile ? "checked" : "") />
+                                <label class="form-check-label fw-bold" for="registerNewFollowUpMobile">ثبت موبایل جدید برای پیگیری فالواپ</label>
+                            </div>
+                            <div class="form-text mt-2">اگر همراه بیمار درخواست کرد از این پس با شماره دیگری تماس گرفته شود، این بخش را فعال کن.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12" id="followUpMobileCollapse">
+                        <div class="followup-contact-collapse">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">شماره موبایل جدید</label>
+                                    <input type="text" name="followUpPreferredMobile" value="@preferredMobileValue" class="form-control ltr-input" dir="ltr" placeholder="09123456789" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">نام پاسخ‌دهنده / همراه</label>
+                                    <input type="text" name="followUpContactName" value="@contactNameValue" class="form-control" placeholder="مثلاً: فاطمه احمدی" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">نسبت با بیمار</label>
+                                    <input type="text" name="followUpContactRelation" value="@contactRelationValue" class="form-control" placeholder="مثلاً: دختر بیمار" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    
+                    <div class="col-12">
+                        <div id="contactNameValidation" class="alert alert-warning py-2 px-3 d-none">
+                            لطفاً نام شخص را وارد کنید؛ نسبت را در فیلد نسبت با بیمار ثبت کنید.
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">نتیجه فالواپ</label>
+                        <textarea name="result" class="form-control speech-text" rows="5">@Model.Result</textarea>
+                    </div>
+
+                    <div class="col-12 d-flex gap-2 flex-wrap">
+                        <button class="btn btn-main" type="submit">ثبت نتیجه</button>
+                        <a href="@backUrl" class="btn btn-light">انصراف</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        (function () {
+            const statusSelect = document.getElementById('followUpStatusSelect');
+            const statusHint = document.getElementById('followUpStatusBehaviorHint');
+            const statusBehaviors = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.FollowUpStatusBehaviors ?? new object[0]));
+            const stop = document.getElementById('stopFollowUp');
+            const fields = document.querySelectorAll('.next-followup-field');
+            const dateText = document.querySelector('.next-followup-field .persian-date-input');
+            const dateHidden = document.getElementById('nextFollowUpDate');
+            const mobileToggle = document.getElementById('registerNewFollowUpMobile');
+            const mobileCollapse = document.getElementById('followUpMobileCollapse');
+            const reasonSelect = document.getElementById('nextFollowUpReasonSelect');
+            const otherReasonBox = document.getElementById('nextFollowUpOtherSubjectBox');
+            const otherReasonInput = document.querySelector('input[name="nextFollowUpOtherSubject"]');
+            function getSelectedStatusBehavior(){
+                if(!statusSelect) return null;
+                return statusBehaviors.find(x => x.value === statusSelect.value) || null;
+            }
+            function syncStatusBehaviorHint(){
+                const behavior = getSelectedStatusBehavior();
+                if(!statusHint || !behavior) return;
+                const parts = [];
+                if(behavior.createsNextFollowUp) parts.push('برای این وضعیت، ساخت فالواپ بعدی فعال است.');
+                if(behavior.requiresRetryDate) parts.push('برای این وضعیت، تاریخ تماس مجدد الزامی است و همان فالواپ به موعد جدید منتقل می‌شود.');
+                if(behavior.isClosed && !behavior.createsNextFollowUp) parts.push('این وضعیت فالواپ را مختومه می‌کند.');
+                if(!behavior.showInOverdue) parts.push('این وضعیت در عقب‌افتاده‌ها نمایش داده نمی‌شود.');
+                statusHint.textContent = parts.length ? parts.join(' ') : 'این وضعیت فعال است و در صورت گذشت موعد، در عقب‌افتاده‌ها دیده می‌شود.';
+            }
+            function syncStopState() {
+                if (!stop) return;
+                fields.forEach(x => x.classList.toggle('is-disabled', stop.checked));
+                if (dateText) dateText.disabled = stop.checked;
+                if (stop.checked && dateHidden) dateHidden.value = '';
+                syncStatusBehaviorHint();
+            }
+            function syncMobileCollapse() {
+                if (!mobileToggle || !mobileCollapse) return;
+                mobileCollapse.classList.toggle('is-open', mobileToggle.checked);
+            }
+            function syncOtherReasonBox() {
+                if (!reasonSelect || !otherReasonBox) return;
+                const isOther = reasonSelect.value === 'سایر';
+                otherReasonBox.classList.toggle('d-none', !isOther);
+            }
+            if (statusSelect) {
+                statusSelect.addEventListener('change', syncStatusBehaviorHint);
+                syncStatusBehaviorHint();
+            }
+            if (stop) {
+                stop.addEventListener('change', syncStopState);
+                syncStopState();
+            }
+            if (mobileToggle) {
+                mobileToggle.addEventListener('change', syncMobileCollapse);
+                syncMobileCollapse();
+            }
+            if (reasonSelect) {
+                reasonSelect.addEventListener('change', syncOtherReasonBox);
+                syncOtherReasonBox();
+            }
+        
+            const contactNameInput = document.querySelector('input[name="followUpContactName"]');
+            const contactValidation = document.getElementById('contactNameValidation');
+            const invalidTerms = ['دختر بیمار','پسر بیمار','همسر بیمار','همراه بیمار'];
+            function validateContactName(){
+                if(!contactNameInput || !contactValidation) return true;
+                const v=(contactNameInput.value||'').trim();
+                const invalid=invalidTerms.some(t=>v.includes(t));
+                contactValidation.classList.toggle('d-none', !invalid);
+                return !invalid;
+            }
+            contactNameInput?.addEventListener('input', validateContactName);
+            validateContactName();
+            document.getElementById('followUpResultForm')?.addEventListener('submit', function(e){
+                if(reasonSelect?.value === 'سایر' && otherReasonInput && !otherReasonInput.value.trim()){
+                    e.preventDefault();
+                    otherReasonInput.focus();
+                    return;
+                }
+                if(!validateContactName()){
+                    e.preventDefault();
+                    contactNameInput.focus();
+                }
+            });
+
+        })();
+    </script>
+}

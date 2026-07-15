@@ -1,0 +1,6 @@
+@model PagedResult<MedicalService>
+@{ ViewData["Title"] = "خدمات"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "خدمات درمانی", Description = "مدیریت خدمات، هزینه و زمان", ActionText = "خدمت جدید", ActionName = "Create", ActionIcon = "bi-plus-lg" })
+<div class="panel"><div class="table-responsive-mobile"><table class="table"><thead><tr><th>خدمت</th><th>هزینه</th><th>مدت</th><th>وضعیت</th><th></th></tr></thead><tbody>@foreach(var item in Model.Items){<tr><td>@item.Title</td><td>@PersianDateHelper.ToPersianDigits(item.Price.ToString("N0")) ریال</td><td>@PersianDateHelper.ToPersianDigits(item.DurationMinutes) دقیقه</td><td><span class="status-badge @(item.IsActive ? "status-done" : "status-cancelled")">@(item.IsActive ? "فعال" : "غیرفعال")</span></td><td class="action-cell patient-actions-inline"><a asp-action="Edit" asp-route-id="@item.Id" class="patient-action-icon service" title="ویرایش خدمت" data-bs-toggle="tooltip"><i class="bi bi-pencil-square"></i></a></td></tr>}</tbody></table></div></div>
+
+@await Html.PartialAsync("_Paging", Model)

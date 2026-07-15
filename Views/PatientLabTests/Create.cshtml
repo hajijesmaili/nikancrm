@@ -1,0 +1,7 @@
+@model PatientLabTest
+@{ ViewData["Title"] = "ثبت آزمایش"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت آزمایش", Description = ViewBag.PatientName, BackUrl = Url.Action("Details", "Patients", new { id = Model.PatientId }), BackText = "بازگشت" })
+<form asp-action="Create" method="post" class="panel">
+    <partial name="_Form" model="Model" />
+    <div class="mt-4"><button class="btn btn-main">ثبت آزمایش</button></div>
+</form>

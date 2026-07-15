@@ -1,0 +1,76 @@
+@model PatientContact
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "ویرایش مخاطب بیمار" : "افزودن مخاطب بیمار";
+    var patient = ViewBag.Patient as Patient;
+    var formAction = isEdit ? "EditContact" : "CreateContact";
+}
+
+<div class="page-header">
+    <div>
+        <h4>@ViewData["Title"]</h4>
+        <p class="text-muted mb-0">بیمار: @(patient?.FullName ?? "-")</p>
+    </div>
+    <a href="@(ViewBag.ReturnUrl ?? Url.Action("Details", "Patients", new { id = Model.PatientId }))" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت</a>
+</div>
+
+<div class="panel">
+    <form asp-action="@formAction" asp-route-id="@Model.Id" method="post" class="row g-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="PatientId" />
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="col-md-6">
+            <label asp-for="FullName" class="form-label"></label>
+            <input asp-for="FullName" class="form-control" placeholder="مثلاً: فاطمه احمدی" />
+            <span asp-validation-for="FullName" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Relationship" class="form-label"></label>
+            <select asp-for="Relationship" class="form-select" asp-items="ViewBag.RelationshipOptions">
+                <option value="">انتخاب کنید</option>
+            </select>
+            <span asp-validation-for="Relationship" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Mobile" class="form-label"></label>
+            <input asp-for="Mobile" class="form-control ltr-input" placeholder="0912..." />
+            <span asp-validation-for="Mobile" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Phone" class="form-label"></label>
+            <input asp-for="Phone" class="form-control ltr-input" placeholder="021..." />
+            <span asp-validation-for="Phone" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Priority" class="form-label"></label>
+            <input asp-for="Priority" type="number" min="1" class="form-control" />
+            <span asp-validation-for="Priority" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4 d-flex align-items-center pt-md-4">
+            <div class="form-check form-switch">
+                <input asp-for="IsPrimary" class="form-check-input" />
+                <label asp-for="IsPrimary" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="col-md-4 d-flex align-items-center pt-md-4">
+            <div class="form-check form-switch">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="col-12">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+
+        <div class="col-12 d-flex gap-2 justify-content-end">
+            <a href="@(ViewBag.ReturnUrl ?? Url.Action("Details", "Patients", new { id = Model.PatientId }))" class="btn btn-light">انصراف</a>
+            <button type="submit" class="btn btn-main">ذخیره مخاطب</button>
+        </div>
+    </form>
+</div>

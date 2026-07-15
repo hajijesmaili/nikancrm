@@ -1,0 +1,80 @@
+@model PagedResult<HomeCarePlan>
+@{ ViewData["Title"] = ViewBag.FilterTitle ?? "هوم‌کر"; }
+<div class="page-header homecare-page-header">
+    <div>
+        <h4><i class="bi bi-house-heart"></i> @ViewData["Title"]</h4>
+        <p>مدیریت خدمات مراقبت در منزل بر اساس شرکت ارائه‌دهنده و بازه زمانی خدمت</p>
+    </div>
+    @if (!User.IsInRole(AppRole.HomeCareNurse))
+    {
+        <a asp-action="Create" class="btn btn-main"><i class="bi bi-plus-lg"></i> ثبت هوم‌کر جدید</a>
+    }
+    else
+    {
+        <a asp-controller="HomeCareVisits" asp-action="SelectPlan" class="btn btn-main"><i class="bi bi-clipboard2-plus"></i> ثبت گزارش</a>
+    }
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-green"><i class="bi bi-heart-pulse"></i></div><h3>@PersianDateHelper.ToPersianDigits(Model.Items.Count(x => x.EndDate == null && x.Status != "پایان یافته" && x.Status != "تکمیل شده" && x.Status != "لغو شده"))</h3><p>فعال</p><span class="stat-hint">در حال دریافت خدمت</span></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon bg-blue"><i class="bi bi-check2-circle"></i></div><h3>@PersianDateHelper.ToPersianDigits(Model.Items.Count(x => x.Status == "پایان یافته" || x.Status == "تکمیل شده"))</h3><p>پایان یافته</p><span class="stat-hint">خدمت بسته شده</span></div></div>
+</div>
+<div class="panel mb-3">
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Index" asp-route-filter="active" class="btn btn-sm btn-light">فعال</a>
+        <a asp-action="Index" asp-route-filter="mine" class="btn btn-sm btn-light">@(User.IsInRole(AppRole.HomeCareNurse) ? "بیماران من" : "هوم‌کرهای من")</a>
+        <a asp-action="Index" asp-route-filter="today" class="btn btn-sm btn-light">امروز</a>
+        @if (User.IsInRole(AppRole.HomeCareCompany) || User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.TreatmentManager))
+        {
+            <a asp-action="Index" asp-route-filter="unassigned" class="btn btn-sm btn-warning"><i class="bi bi-person-exclamation"></i> نیازمند تخصیص</a>
+        }
+        <a asp-action="Index" asp-route-filter="all" class="btn btn-sm btn-light">همه</a>
+    </div>
+</div>
+<div class="panel homecare-list-panel">
+    <div class="table-responsive-mobile"><table class="table"><thead><tr><th>بیمار</th><th>شرکت ارائه‌دهنده</th><th>شروع</th><th>پایان</th><th>وضعیت</th><th>مسئول</th><th>عملیات</th></tr></thead><tbody>
+    @if (!Model.Items.Any()) { <tr><td colspan="7" class="text-muted">موردی ثبت نشده است.</td></tr> }
+    @foreach (var item in Model.Items)
+    {
+        var isClosed = item.EndDate != null || item.Status == "پایان یافته" || item.Status == "تکمیل شده" || item.Status == "لغو شده";
+        <tr>
+            <td><strong>@item.Patient?.FullName</strong><div class="text-muted small">@item.Patient?.Mobile</div></td>
+            <td><span class="homecare-company-badge"><i class="bi bi-building-check"></i> @item.CompanyName</span></td>
+            <td>@item.StartDate.ToPersianDate()</td>
+            <td>@(item.EndDate.HasValue ? item.EndDate.ToPersianDate() : "-")</td>
+            <td><span class="badge @(isClosed ? "bg-light text-dark" : "bg-success")">@item.Status</span></td>
+            <td>
+                @if (item.ResponsibleUserId.HasValue)
+                {
+                    <span>@item.ResponsibleUser?.FullName</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark">نیازمند تخصیص</span>
+                }
+            </td>
+            <td class="text-nowrap">
+                @if (User.IsInRole(AppRole.HomeCareCompany) || User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.TreatmentManager))
+                {
+                    <a asp-action="AssignNurse" asp-route-id="@item.Id" class="btn btn-sm btn-outline-success">@(item.ResponsibleUserId.HasValue ? "تغییر پرستار" : "تخصیص پرستار")</a>
+                }
+                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-light">جزئیات</a>
+                @if (User.IsInRole(AppRole.HomeCareNurse))
+                {
+                    <a asp-controller="HomeCareVisits" asp-action="Create" asp-route-planId="@item.Id" class="btn btn-sm btn-main">ثبت گزارش</a>
+                }
+                else
+                {
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a><a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">حذف</a>
+                }</td>
+        </tr>
+    }
+    </tbody></table></div>
+</div>
+
+@await Html.PartialAsync("_Paging", Model)
+
+<style>
+    .homecare-page-header h4 i { color: #00856f; }
+    .homecare-company-badge { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; background:rgba(0,133,111,.08); color:#007866; font-weight:700; }
+    .homecare-list-panel .table td, .homecare-list-panel .table th { vertical-align: middle; }
+</style>

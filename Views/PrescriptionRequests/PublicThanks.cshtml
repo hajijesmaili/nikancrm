@@ -1,0 +1,24 @@
+@{
+    Layout = "_PublicPrescriptionLayout";
+    ViewData["Title"] = "درخواست ثبت شد";
+    var code = ViewBag.Code as string;
+}
+
+<section class="public-prescription-page public-prescription-thanks-page">
+    <div class="public-prescription-card public-prescription-thanks-card">
+        <div class="public-prescription-success-icon">
+            <i class="bi bi-check2-circle"></i>
+        </div>
+        <h1>درخواست شما ثبت شد</h1>
+        <p>درخواست نسخه با موفقیت در سامانه نیکان سلامت ثبت شد و توسط تیم درمان بررسی می‌شود.</p>
+        <div class="public-prescription-code-box">
+            <span>کد پیگیری درخواست</span>
+            <strong>@code</strong>
+        </div>
+        <p class="public-prescription-muted">لینک پیگیری درخواست همراه با همین کد برای شماره موبایل ثبت‌شده پیامک شده است. این کد را برای پیگیری‌های بعدی نزد خود نگه دارید.</p>
+        <div class="d-grid gap-2 mt-3">
+            <a asp-action="PublicStatus" asp-route-code="@code" class="btn btn-main"><i class="bi bi-search"></i> مشاهده وضعیت درخواست</a>
+            <a asp-action="Public" class="btn btn-light">ثبت درخواست جدید</a>
+        </div>
+    </div>
+</section>

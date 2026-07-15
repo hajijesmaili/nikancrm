@@ -1,0 +1,13 @@
+@model AppUser
+@{ ViewData["Title"] = "ثبت کاربر جدید"; }
+@{
+    var quickNurse = ViewBag.IsQuickHomeCareNurse as bool? ?? false;
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = quickNurse ? "ایجاد پرستار هوم‌کر" : "ثبت کاربر جدید",
+    Description = quickNurse ? "پرستار را به شرکت هوم‌کر متصل کن؛ او فقط پرونده‌های تخصیص‌یافته به خودش را می‌بیند." : "برای کاربران عملیاتی مثل راهبر درمان، کارشناس فالواپ و پرستار هوم‌کر نقش مشخص کن"
+})
+<partial name="_Form" model="Model" />
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

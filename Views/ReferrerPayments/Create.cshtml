@@ -1,0 +1,4 @@
+@model ReferrerPayment
+@{ ViewData["Title"] = "ثبت پرداخت معرف"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت پرداخت معرف", Description = "ثبت مبلغ، بانک، کد رهگیری و علت پرداخت" })
+<div class="panel"><form asp-action="Create" method="post"><partial name="_Form" model="Model" /><div class="mt-4"><button class="btn btn-main">ثبت پرداخت</button><a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn-back btn btn-light">بازگشت</a></div></form></div>

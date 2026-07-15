@@ -1,0 +1,33 @@
+/* Global sortable table headers for NikanCRM */
+th.nikan-client-sortable,
+th.nikan-server-sortable {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: background-color .18s ease, color .18s ease;
+}
+
+th.nikan-client-sortable:hover,
+th.nikan-server-sortable:hover {
+    background: rgba(22, 122, 85, .08);
+    color: #0f6847;
+}
+
+th.nikan-client-sortable .client-sort-icon,
+th.nikan-server-sortable .client-sort-icon {
+    margin-inline-start: .35rem;
+    opacity: .48;
+    font-size: .9em;
+    vertical-align: middle;
+}
+
+th.nikan-client-sortable.sort-active,
+th.nikan-server-sortable.sort-active {
+    background: rgba(22, 122, 85, .12);
+    color: #0f6847;
+}
+
+th.nikan-client-sortable.sort-active .client-sort-icon,
+th.nikan-server-sortable.sort-active .client-sort-icon {
+    opacity: 1;
+}

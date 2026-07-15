@@ -1,0 +1,143 @@
+@model SmsSettingsViewModel
+@{
+    ViewData["Title"] = "تنظیمات پیامک";
+}
+
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = "تنظیمات پیامک",
+    Subtitle = "مدیریت اتصال به ملی پیامک، فعال‌سازی ارسال، تنظیم خط ارسال کننده و تست پیامک",
+    Icon = "bi-chat-dots",
+    Actions = new List<PageHeaderActionViewModel>
+    {
+        new PageHeaderActionViewModel { Text = "گزارش پیامک‌ها", ActionName = "Index", ControllerName = "SmsLogs", CssClass = "btn btn-back", Icon = "bi-list-check" }
+    }
+})
+
+<div class="panel mb-3">
+    <div class="row g-3 align-items-center">
+        <div class="col-12 col-lg-8">
+            <div class="section-title mb-2">وضعیت سرویس پیامک</div>
+            <p class="text-muted mb-0">برای تست امن، ابتدا ارسال را غیرفعال نگه دارید. در این حالت پیامک واقعی ارسال نمی‌شود اما لاگ پیامک ثبت می‌شود.</p>
+        </div>
+        <div class="col-12 col-lg-4 text-lg-end">
+            @if (Model.Enabled)
+            {
+                <span class="status-badge status-followup-done"><i class="bi bi-check-circle"></i> ارسال پیامک فعال است</span>
+            }
+            else
+            {
+                <span class="status-badge status-service-generic"><i class="bi bi-pause-circle"></i> ارسال پیامک غیرفعال است</span>
+            }
+        </div>
+    </div>
+</div>
+
+<form method="post" asp-action="Index" class="panel mb-3">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-3 col-md-6">
+            <label asp-for="Provider" class="form-label"></label>
+            <select asp-for="Provider" class="form-select">
+                <option value="Melipayamak">ملی پیامک</option>
+            </select>
+            <span asp-validation-for="Provider" class="text-danger"></span>
+        </div>
+
+        <div class="col-12 col-lg-3 col-md-6">
+            <label asp-for="From" class="form-label"></label>
+            <input asp-for="From" class="form-control" placeholder="مثلاً 5000xxx" autocomplete="off" />
+            <span asp-validation-for="From" class="text-danger"></span>
+        </div>
+
+        <div class="col-12 col-lg-3 col-md-6">
+            <label asp-for="TimeoutSeconds" class="form-label"></label>
+            <input asp-for="TimeoutSeconds" class="form-control" />
+            <span asp-validation-for="TimeoutSeconds" class="text-danger"></span>
+        </div>
+
+        <div class="col-12 col-lg-3 col-md-6 d-flex align-items-end">
+            <div class="form-check form-switch nikan-switch-field">
+                <input asp-for="Enabled" class="form-check-input" />
+                <label asp-for="Enabled" class="form-check-label"></label>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <label asp-for="ApiUrl" class="form-label"></label>
+            <input asp-for="ApiUrl" class="form-control" dir="ltr" placeholder="https://console.melipayamak.com" />
+            <span asp-validation-for="ApiUrl" class="text-danger"></span>
+        </div>
+
+        <div class="col-12 col-lg-4 col-md-6">
+            <label asp-for="Username" class="form-label"></label>
+            <input asp-for="Username" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Username" class="text-danger"></span>
+        </div>
+
+        <div class="col-12 col-lg-4 col-md-6">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+
+        <div class="col-12 col-lg-4 col-md-12">
+            <label asp-for="ApiKey" class="form-label"></label>
+            <input asp-for="ApiKey" class="form-control" dir="ltr" autocomplete="off" />
+            <span asp-validation-for="ApiKey" class="text-danger"></span>
+        </div>
+
+        <input type="hidden" asp-for="UseApiKey" value="true" />
+
+        <div class="col-12 col-lg-4 col-md-6">
+            <div class="form-check form-switch nikan-switch-field">
+                <input asp-for="UsePattern" class="form-check-input" />
+                <label asp-for="UsePattern" class="form-check-label"></label>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4 col-md-12">
+            <label asp-for="BodyId" class="form-label"></label>
+            <input asp-for="BodyId" class="form-control" dir="ltr" placeholder="در صورت استفاده از پترن" />
+            <span asp-validation-for="BodyId" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="form-actions mt-4">
+        <button type="submit" class="btn btn-main"><i class="bi bi-save"></i> ذخیره تنظیمات</button>
+        <a asp-controller="SmsLogs" asp-action="Index" class="btn btn-back"><i class="bi bi-list-check"></i> گزارش پیامک‌ها</a>
+    </div>
+</form>
+
+<form method="post" asp-action="SendTest" class="panel">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Enabled" />
+    <input type="hidden" asp-for="Provider" />
+    <input type="hidden" asp-for="ApiUrl" />
+    <input type="hidden" asp-for="Username" />
+    <input type="hidden" asp-for="Password" />
+    <input type="hidden" asp-for="ApiKey" />
+    <input type="hidden" asp-for="UseApiKey" value="true" />
+    <input type="hidden" asp-for="From" />
+    <input type="hidden" asp-for="UsePattern" />
+    <input type="hidden" asp-for="BodyId" />
+    <input type="hidden" asp-for="TimeoutSeconds" />
+
+    <div class="section-title mb-3">ارسال پیامک آزمایشی</div>
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-lg-3 col-md-6">
+            <label asp-for="TestMobile" class="form-label"></label>
+            <input asp-for="TestMobile" class="form-control" placeholder="0912xxxxxxx" />
+            <span asp-validation-for="TestMobile" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-lg-7 col-md-6">
+            <label asp-for="TestMessage" class="form-label"></label>
+            <input asp-for="TestMessage" class="form-control" />
+        </div>
+        <div class="col-12 col-lg-2 d-grid">
+            <button type="submit" class="btn btn-main"><i class="bi bi-send"></i> ارسال تست</button>
+        </div>
+    </div>
+</form>

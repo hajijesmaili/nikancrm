@@ -1,0 +1,3 @@
+@model NikanCRM.ViewModels.HospitalDailyVisitEditViewModel
+@{ ViewData["Title"]="ویرایش آمار ویزیت"; }
+<div class="container-fluid py-3" dir="rtl"><h2>ویرایش آمار ویزیت روزانه</h2><p class="text-muted">آمار ثبت‌شده را اصلاح و ذخیره کنید.</p><form asp-action="Edit" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<partial name="_Form" model="Model" /></form></div>

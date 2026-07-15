@@ -1,0 +1,24 @@
+@model PrescriptionRequest
+@{
+    Layout = "_PublicPrescriptionLayout";
+    ViewData["Title"] = "مشاهده نسخه";
+}
+<div class="public-prescription-card">
+    <h2>نسخه نیکان سلامت</h2>
+    <p>بیمار: <strong>@Model.Patient?.FullName</strong></p>
+    <p>پزشک: <strong>@(Model.Doctor?.FullName ?? "ثبت نشده")</strong></p>
+    <p>شماره نسخه: <strong>@(Model.PrescriptionNumber ?? Model.PrescriptionTrackingCode ?? $"RX-{Model.Id}")</strong></p>
+    <p>تاریخ: @Model.RequestDate.ToPersianDateTime()</p>
+    <hr />
+    <h5>توضیحات پزشک</h5>
+    <p>@(Model.DoctorNote ?? "توضیحی ثبت نشده است.")</p>
+    <button onclick="window.print()" class="btn btn-main mt-3"><i class="bi bi-printer"></i> چاپ / ذخیره PDF</button>
+</div>
+@if ((bool?)ViewBag.AutoPrint == true)
+{
+    <script>
+        window.addEventListener('load', function () {
+            setTimeout(function () { window.print(); }, 400);
+        });
+    </script>
+}

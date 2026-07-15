@@ -1,0 +1,125 @@
+@model PagedResult<SettingOption>
+@{
+    ViewData["Title"] = "مقادیر پایه";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "مدیریت مقادیر پایه", Description = "بانک‌ها، بیمارستان‌ها، وضعیت‌ها، نوع مسیر درمان، علت پرداخت و سایر گزینه‌های ثابت را از همین بخش مدیریت کنید.", Actions = new List<PageHeaderActionViewModel> { new PageHeaderActionViewModel { Text = "بازگشت به داشبورد", ActionName = "Index", ControllerName = "Home", CssClass = "btn btn-back", Icon = "bi-arrow-right" }, new PageHeaderActionViewModel { Text = "افزودن گزینه", Url = Url.Action("Create", "SettingOptions", new { groupKey = ViewBag.GroupKey }), CssClass = "btn btn-main", Icon = "bi-plus-lg" } } })
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <a asp-controller="Hospitals" asp-action="Index" class="quick-base-card text-decoration-none">
+            <div class="quick-base-icon"><i class="bi bi-hospital"></i></div>
+            <div>
+                <strong>بیمارستان‌ها</strong>
+                <small>تعریف، ویرایش و فعال/غیرفعال کردن بیمارستان‌های قابل انتخاب در بستری</small>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a asp-controller="Services" asp-action="Index" class="quick-base-card text-decoration-none">
+            <div class="quick-base-icon"><i class="bi bi-list-check"></i></div>
+            <div>
+                <strong>خدمات پایه</strong>
+                <small>تعریف خدمات درمانی، تشخیصی و اجرایی سیستم</small>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a asp-action="Index" asp-route-groupKey="FollowUpReasons" class="quick-base-card text-decoration-none">
+            <div class="quick-base-icon"><i class="bi bi-telephone-forward"></i></div>
+            <div>
+                <strong>دلایل فالواپ</strong>
+                <small>موضوع‌های قابل انتخاب برای ساخت فالواپ بعدی</small>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a asp-action="Index" asp-route-groupKey="FollowUpStatuses" class="quick-base-card text-decoration-none">
+            <div class="quick-base-icon"><i class="bi bi-check2-circle"></i></div>
+            <div>
+                <strong>وضعیت‌های فالواپ</strong>
+                <small>وضعیت‌های قابل انتخاب در ثبت و نتیجه فالواپ</small>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a asp-action="Index" asp-route-groupKey="FollowUpSubjects" class="quick-base-card text-decoration-none">
+            <div class="quick-base-icon"><i class="bi bi-chat-square-text"></i></div>
+            <div>
+                <strong>موضوعات فالواپ</strong>
+                <small>موضوع‌های قابل انتخاب در فرم ثبت و ویرایش فالواپ</small>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a asp-action="Index" asp-route-groupKey="DocumentTypes" class="quick-base-card text-decoration-none">
+            <div class="quick-base-icon"><i class="bi bi-file-earmark-medical"></i></div>
+            <div>
+                <strong>نوع مدارک پرونده</strong>
+                <small>نوع فایل‌های قابل انتخاب در بخش فایل‌های پرونده بیمار</small>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="panel mb-3">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label">گروه</label>
+            <select name="groupKey" asp-items="ViewBag.Groups" class="form-select searchable-select">
+                <option value="">همه گروه‌ها</option>
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label">جستجو</label>
+            <input name="q" value="@ViewBag.Search" class="form-control" placeholder="عنوان، مقدار یا گروه" />
+        </div>
+        <div class="col-md-3"><button class="btn btn-main w-100">اعمال فیلتر</button></div>
+    </form>
+</div>
+
+<div class="panel">
+    <div class="table-responsive-mobile">
+        <table class="table">
+            <thead><tr><th>گروه</th><th>عنوان</th><th>مقدار</th><th>رفتار فالواپ</th><th>ترتیب</th><th>وضعیت</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td><span class="badge bg-light text-dark">@item.GroupKey</span></td>
+                    <td><b>@item.Title</b></td>
+                    <td>@item.DisplayValue</td>
+                    <td>
+                        @if (item.GroupKey == "FollowUpStatuses")
+                        {
+                            <div class="d-flex gap-1 flex-wrap">
+                                @if (item.IsFollowUpClosed) { <span class="badge bg-success-subtle text-success border">مختومه</span> }
+                                @if (item.RequiresRetryDate) { <span class="badge bg-warning-subtle text-warning border">تاریخ تماس مجدد</span> }
+                                @if (item.CreatesNextFollowUp) { <span class="badge bg-info-subtle text-info border">فالواپ بعدی</span> }
+                                @if (item.ShowInOverdue) { <span class="badge bg-danger-subtle text-danger border">عقب‌افتاده</span> }
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td>@item.SortOrder</td>
+                    <td>@(item.IsActive ? "فعال" : "غیرفعال")</td>
+                    <td class="action-cell">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a>
+                        <form asp-action="Toggle" asp-route-id="@item.Id" method="post" class="d-inline">
+                            <button class="btn btn-sm btn-outline-secondary">@(item.IsActive ? "غیرفعال" : "فعال")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@await Html.PartialAsync("_Paging", Model)

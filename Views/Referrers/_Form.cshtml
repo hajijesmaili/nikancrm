@@ -1,0 +1,13 @@
+@model Referrer
+<div class="record-form-modern">
+<div class="row g-3">
+    <div class="col-md-6"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="ReferrerType" class="form-label"></label><select asp-for="ReferrerType" asp-items="ViewBag.ReferrerTypes" class="form-select searchable-select"></select></div>
+    <div class="col-md-6"><label asp-for="Mobile" class="form-label"></label><input asp-for="Mobile" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="BankName" class="form-label"></label><select asp-for="BankName" asp-items="ViewBag.Banks" class="form-select searchable-select"><option value="">انتخاب بانک</option></select></div>
+    <div class="col-md-6"><label asp-for="BankAccountNumber" class="form-label"></label><input asp-for="BankAccountNumber" class="form-control" /></div>
+    <div class="col-md-3"><div class="form-check mt-4"><input asp-for="IsPayable" class="form-check-input" /><label asp-for="IsPayable" class="form-check-label"></label></div></div>
+    <div class="col-md-3"><div class="form-check mt-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+    <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control speech-textarea" rows="4"></textarea></div>
+</div>
+</div>

@@ -1,0 +1,18 @@
+@model PatientFile
+@{
+    ViewData["Title"] = "ثبت مدرک بیمار";
+    var patient = ViewBag.Patient as Patient;
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت مدرک بیمار", Description = patient?.FullName })
+<div class="panel">
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <input asp-for="PatientId" type="hidden" />
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="FileCategory" class="form-label"></label><select asp-for="FileCategory" asp-items="ViewBag.Categories" class="form-select searchable-select"></select></div>
+        <div class="col-md-12"><label class="form-label">انتخاب فایل</label><input name="uploadedFile" type="file" class="form-control" /></div>
+        <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control speech-textarea" rows="4"></textarea></div>
+    </div>
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-main">ثبت مدرک</button><a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn-back btn btn-light">بازگشت</a></div>
+</form>
+</div>

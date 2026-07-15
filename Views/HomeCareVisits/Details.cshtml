@@ -1,0 +1,448 @@
+@model HomeCareVisit
+@{
+    ViewData["Title"] = "داشبورد گزارش هوم‌کر";
+    var canAddPhysicianOrder = ViewBag.CanAddPhysicianOrder as bool? ?? false;
+    var canEditReport = ViewBag.CanEditReport as bool? ?? false;
+    var canMarkOrderSeen = ViewBag.CanMarkOrderSeen as bool? ?? false;
+    var reviewBadge = Model.PhysicianReviewStatus == "بررسی‌شده" ? "status-badge status-reviewed" : Model.PhysicianReviewStatus == "بررسی لازم ندارد" ? "status-badge status-neutral" : "status-badge status-waiting";
+    var priorityBadge = Model.ReportPriority == "فوری" ? "status-badge priority-urgent" : Model.ReportPriority == "مهم" ? "status-badge priority-important" : "status-badge priority-normal";
+    var orderBadge = string.IsNullOrWhiteSpace(Model.PhysicianOrderText) ? "status-badge order-pending" : "status-badge order-done";
+    var patientTimeline = ViewBag.PatientHomeCareTimeline as List<HomeCareVisit> ?? new List<HomeCareVisit>();
+    var totalReports = patientTimeline.Count;
+    var waitingReports = patientTimeline.Count(x => x.NeedDoctorReview && x.PhysicianReviewStatus != "بررسی‌شده");
+    var reviewedReports = patientTimeline.Count(x => x.PhysicianReviewStatus == "بررسی‌شده");
+    var latestOrder = patientTimeline.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.PhysicianOrderText));
+    var patientName = Model.HomeCarePlan?.Patient?.FullName ?? "بیمار";
+    var currentReportText = !string.IsNullOrWhiteSpace(Model.NurseReport) ? Model.NurseReport : (!string.IsNullOrWhiteSpace(Model.WoundStatus) ? Model.WoundStatus : "گزارش متنی ثبت نشده است.");
+    var linkedPrescriptions = ViewBag.LinkedPrescriptionRequests as List<PrescriptionRequest> ?? new List<PrescriptionRequest>();
+}
+
+<div class="page-header homecare-page-header clinical-header">
+    <div>
+        <h4><i class="bi bi-clipboard2-pulse"></i> داشبورد بالینی هوم‌کر</h4>
+        <p>@patientName - گزارش @Model.VisitDate.ToPersianDateTime()</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="HomeCarePlans" asp-action="Details" asp-route-id="@Model.HomeCarePlanId" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت به هوم‌کر</a>
+        <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.HomeCarePlan?.PatientId" class="btn btn-outline-primary">پرونده بیمار</a>
+        @if (canEditReport)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-light">ویرایش گزارش</a>
+        }
+        <a asp-controller="PrescriptionRequests" asp-action="Create"
+           asp-route-patientId="@Model.HomeCarePlan?.PatientId"
+           asp-route-homeCareVisitId="@Model.Id"
+           asp-route-returnUrl="@($"{Context.Request.Path}{Context.Request.QueryString}")"
+           class="btn btn-outline-success"><i class="bi bi-file-earmark-medical"></i> درخواست نسخه</a>
+    </div>
+</div>
+
+<div class="clinical-summary-strip mb-3">
+    <div class="summary-tile patient-tile">
+        <span class="summary-icon"><i class="bi bi-person-heart"></i></span>
+        <div>
+            <small>بیمار</small>
+            <strong>@patientName</strong>
+        </div>
+    </div>
+    <div class="summary-tile">
+        <span class="summary-icon"><i class="bi bi-files"></i></span>
+        <div>
+            <small>تعداد گزارش‌ها</small>
+            <strong>@PersianDateHelper.ToPersianDigits(totalReports)</strong>
+        </div>
+    </div>
+    <div class="summary-tile">
+        <span class="summary-icon warning"><i class="bi bi-hourglass-split"></i></span>
+        <div>
+            <small>منتظر بررسی پزشک</small>
+            <strong>@PersianDateHelper.ToPersianDigits(waitingReports)</strong>
+        </div>
+    </div>
+    <div class="summary-tile">
+        <span class="summary-icon success"><i class="bi bi-check2-circle"></i></span>
+        <div>
+            <small>بررسی‌شده</small>
+            <strong>@PersianDateHelper.ToPersianDigits(reviewedReports)</strong>
+        </div>
+    </div>
+    <div class="summary-tile last-order-tile">
+        <span class="summary-icon"><i class="bi bi-prescription2"></i></span>
+        <div>
+            <small>آخرین دستور پزشک</small>
+            <strong>@(latestOrder?.PhysicianReviewedAt.HasValue == true ? latestOrder.PhysicianReviewedAt.Value.ToPersianDateTime() : "ثبت نشده")</strong>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 align-items-stretch">
+    <div class="col-xl-8">
+        <div class="panel h-100 current-report-panel">
+            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-3">
+                <div>
+                    <h5 class="panel-title mb-1"><i class="bi bi-journal-medical"></i> گزارش فعلی پرستار</h5>
+                    <small class="text-muted">این گزارش با کادر برجسته در تایم‌لاین پایین نیز مشخص شده است.</small>
+                </div>
+                <div class="d-flex gap-1 flex-wrap">
+                    <span class="status-badge status-current">گزارش فعلی</span>
+                    <span class="@reviewBadge">@Model.PhysicianReviewStatus</span>
+                    <span class="@priorityBadge">@Model.ReportPriority</span>
+                </div>
+            </div>
+
+            <div class="vital-card-grid mb-3">
+                <div class="vital-card"><span>فشار خون</span><strong>@(Model.SystolicBloodPressure.HasValue ? $"{Model.SystolicBloodPressure}/{Model.DiastolicBloodPressure}" : "-")</strong></div>
+                <div class="vital-card"><span>O2</span><strong>@(Model.OxygenSaturation.HasValue ? $"{Model.OxygenSaturation}%" : "-")</strong></div>
+                <div class="vital-card"><span>نبض</span><strong>@(Model.Pulse?.ToString() ?? "-")</strong></div>
+                <div class="vital-card"><span>دما</span><strong>@(Model.Temperature?.ToString() ?? "-")</strong></div>
+                <div class="vital-card"><span>قند</span><strong>@(Model.BloodSugar?.ToString() ?? "-")</strong></div>
+                <div class="vital-card"><span>درد</span><strong>@(Model.PainLevel?.ToString() ?? "-")</strong></div>
+            </div>
+
+            <div class="clinical-note-grid">
+                <div class="clinical-note-box">
+                    <small>سطح هوشیاری</small>
+                    <p>@(Model.ConsciousnessLevel ?? "-")</p>
+                </div>
+                <div class="clinical-note-box">
+                    <small>وضعیت زخم</small>
+                    <p>@(string.IsNullOrWhiteSpace(Model.WoundStatus) ? "ثبت نشده" : Model.WoundStatus)</p>
+                </div>
+            </div>
+
+            <div class="homecare-report-box mt-3">@currentReportText</div>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="text-muted mt-3">@Model.Description</div>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="panel h-100 status-panel">
+            <h5 class="panel-title"><i class="bi bi-activity"></i> وضعیت و مسئولیت</h5>
+            <div class="status-line"><span>وضعیت بررسی</span><b><span class="@reviewBadge">@Model.PhysicianReviewStatus</span></b></div>
+            <div class="status-line"><span>فوریت</span><b><span class="@priorityBadge">@Model.ReportPriority</span></b></div>
+            <div class="status-line"><span>نوع ثبت</span><b>@Model.VisitType</b></div>
+            <div class="status-line"><span>وضعیت مراجعه</span><b>@Model.Status</b></div>
+            <div class="status-line"><span>شرکت</span><b>@(Model.VisitCompanyName ?? Model.HomeCarePlan?.CompanyName ?? "-")</b></div>
+            <div class="status-line"><span>پرستار</span><b>@(Model.VisitNurseName ?? Model.HomeCarePlan?.NurseName ?? "-")</b></div>
+            <div class="status-line"><span>ثبت‌کننده</span><b>@(Model.CreatedByUser?.FullName ?? "-")</b></div>
+            <div class="status-line"><span>زمان ثبت</span><b>@Model.CreatedAt.ToPersianDateTime()</b></div>
+        </div>
+    </div>
+</div>
+
+<div class="panel mt-3 physician-order-panel">
+    <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+        <div>
+            <h5 class="panel-title"><i class="bi bi-prescription2"></i> دستور پزشک</h5>
+            <small class="text-muted">دستور پزشک پس از ثبت برای شرکت هوم‌کر فقط خواندنی است.</small>
+            <div class="mt-2 d-flex gap-2 flex-wrap">
+                <span class="@orderBadge">@(string.IsNullOrWhiteSpace(Model.PhysicianOrderText) ? "منتظر ثبت دستور پزشک" : "دستور پزشک ثبت شده")</span>
+                <span class="@reviewBadge">@Model.PhysicianReviewStatus</span>
+            </div>
+        </div>
+    </div>
+
+    @if (string.IsNullOrWhiteSpace(Model.PhysicianOrderText))
+    {
+        <div class="compact-empty-state mt-3">
+            <i class="bi bi-prescription2"></i>
+            <span>هنوز دستور پزشک برای این گزارش ثبت نشده است.</span>
+            @if (canAddPhysicianOrder && Model.PhysicianReviewStatus != "بررسی‌شده" && Model.NeedDoctorReview)
+            {
+                <a asp-action="PhysicianOrder" asp-route-id="@Model.Id" class="btn btn-sm btn-main">ثبت دستور پزشک</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="physician-order-text mt-3">@Model.PhysicianOrderText</div>
+        <div class="order-ack-card mt-3 @(Model.OrderSeenAt.HasValue ? "ack-done" : "ack-waiting")">
+            <div class="order-ack-icon">
+                <i class="bi @(Model.OrderSeenAt.HasValue ? "bi-check2-circle" : "bi-hourglass-split")"></i>
+            </div>
+            <div class="flex-grow-1">
+                <div class="order-ack-title">
+                    @(Model.OrderSeenAt.HasValue ? "دستور توسط شرکت هوم‌کر دریافت شده است" : "منتظر تأیید دریافت توسط شرکت هوم‌کر")
+                </div>
+                <div class="order-ack-meta mt-2 d-flex flex-wrap gap-2">
+                    <span>پزشک: @(Model.PhysicianUser?.FullName ?? "ثبت نشده")</span>
+                    <span>زمان بررسی: @(Model.PhysicianReviewedAt.HasValue ? Model.PhysicianReviewedAt.Value.ToPersianDateTime() : "-")</span>
+                    @if (Model.OrderSeenAt.HasValue)
+                    {
+                        <span>زمان دریافت: @Model.OrderSeenAt.Value.ToPersianDateTime()</span>
+                    }
+                </div>
+            </div>
+            @if (canMarkOrderSeen)
+            {
+                <form asp-action="MarkOrderAsSeen" asp-route-id="@Model.Id" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-main">تأیید دریافت دستور</button>
+                </form>
+            }
+        </div>
+    }
+</div>
+
+<div class="panel mt-3 homecare-prescription-panel">
+    <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+        <div>
+            <h5 class="panel-title"><i class="bi bi-file-earmark-medical"></i> نسخه‌های مرتبط با گزارش</h5>
+            <small class="text-muted">پرستار یا پزشک درخواست را ثبت می‌کند و درخواست مستقیماً وارد کارتابل پزشک فالواپ می‌شود.</small>
+        </div>
+        <a asp-controller="PrescriptionRequests" asp-action="Create"
+           asp-route-patientId="@Model.HomeCarePlan?.PatientId"
+           asp-route-homeCareVisitId="@Model.Id"
+           asp-route-returnUrl="@($"{Context.Request.Path}{Context.Request.QueryString}")"
+           class="btn btn-sm btn-main">درخواست نسخه</a>
+    </div>
+
+    @if (!linkedPrescriptions.Any())
+    {
+        <div class="compact-empty-state mt-3">
+            <i class="bi bi-file-earmark-medical"></i>
+            <span>برای این گزارش هنوز درخواست نسخه‌ای ثبت نشده است.</span>
+        </div>
+    }
+    else
+    {
+        <div class="mt-3 d-grid gap-2">
+            @foreach (var prescription in linkedPrescriptions)
+            {
+                var isDone = prescription.Status == "نسخه ثبت شد" || !string.IsNullOrWhiteSpace(prescription.PrescriptionTrackingCode);
+                <div class="order-ack-card @(isDone ? "ack-done" : "ack-waiting")">
+                    <div class="order-ack-icon"><i class="bi @(isDone ? "bi-check2-circle" : "bi-hourglass-split")"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="order-ack-title">@(isDone ? "نسخه ثبت شده است" : "درخواست در کارتابل پزشک فالواپ است")</div>
+                        <div class="order-ack-meta mt-2 d-flex flex-wrap gap-2">
+                            <span>وضعیت: @prescription.Status</span>
+                            <span>درخواست‌کننده: @(prescription.RequestedByUser?.FullName ?? "-")</span>
+                            <span>زمان درخواست: @prescription.RequestDate.ToPersianDateTime()</span>
+                            @if (isDone)
+                            {
+                                <span>پزشک نسخه‌نویس: @(prescription.PrescribedByUser?.FullName ?? prescription.Doctor?.FullName ?? "-")</span>
+                            }
+                        </div>
+                    </div>
+                    <a asp-controller="PrescriptionRequests" asp-action="Details" asp-route-id="@prescription.Id" class="btn btn-sm btn-outline-primary">مشاهده</a>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<div class="panel mt-3 homecare-timeline-panel rc33-timeline-panel">
+    <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-3">
+        <div>
+            <h5 class="panel-title"><i class="bi bi-clock-history"></i> تایم‌لاین تعاملی گزارشات هوم‌کر بیمار</h5>
+            <small class="text-muted">روند مراقبت، گزارش پرستار، دستور پزشک و تأیید دریافت شرکت هوم‌کر به‌صورت مرحله‌ای نمایش داده می‌شود.</small>
+        </div>
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+            <button type="button" class="timeline-filter active" data-filter="all">همه</button>
+            <button type="button" class="timeline-filter" data-filter="waiting">منتظر پزشک</button>
+            <button type="button" class="timeline-filter" data-filter="ordered">دارای دستور</button>
+            <button type="button" class="timeline-filter" data-filter="current">گزارش فعلی</button>
+            <span class="badge bg-light text-dark">@PersianDateHelper.ToPersianDigits(totalReports) گزارش</span>
+        </div>
+    </div>
+
+    @if (!patientTimeline.Any())
+    {
+        <div class="empty-state">برای این بیمار هنوز گزارش هوم‌کر دیگری ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="rc33-timeline">
+            @foreach (var item in patientTimeline)
+            {
+                var itemReviewBadge = item.PhysicianReviewStatus == "بررسی‌شده" ? "status-badge status-reviewed" : item.PhysicianReviewStatus == "بررسی لازم ندارد" ? "status-badge status-neutral" : "status-badge status-waiting";
+                var itemPriorityBadge = item.ReportPriority == "فوری" ? "status-badge priority-urgent" : item.ReportPriority == "مهم" ? "status-badge priority-important" : "status-badge priority-normal";
+                var isCurrent = item.Id == Model.Id;
+                var hasOrder = !string.IsNullOrWhiteSpace(item.PhysicianOrderText);
+                var isWaiting = item.NeedDoctorReview && item.PhysicianReviewStatus != "بررسی‌شده";
+                var briefReport = !string.IsNullOrWhiteSpace(item.NurseReport)
+                    ? item.NurseReport
+                    : (!string.IsNullOrWhiteSpace(item.WoundStatus) ? item.WoundStatus : "گزارش متنی ثبت نشده است.");
+                if (briefReport.Length > 180)
+                {
+                    briefReport = briefReport.Substring(0, 180) + "...";
+                }
+                var briefOrder = hasOrder
+                    ? (item.PhysicianOrderText!.Length > 160 ? item.PhysicianOrderText.Substring(0, 160) + "..." : item.PhysicianOrderText)
+                    : "";
+                var filterFlags = "all" + (isCurrent ? " current" : "") + (isWaiting ? " waiting" : "") + (hasOrder ? " ordered" : "");
+                var collapseId = $"homecareTimeline_{item.Id}";
+
+                <div class="rc33-timeline-item @(isCurrent ? "current" : "")" data-timeline-tags="@filterFlags">
+                    <div class="rc33-timeline-marker">
+                        <span class="rc33-dot"></span>
+                        <span class="rc33-line"></span>
+                    </div>
+
+                    <div class="rc33-timeline-card">
+                        <button class="rc33-timeline-head" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="@(isCurrent ? "true" : "false")" aria-controls="@collapseId">
+                            <span class="rc33-head-main">
+                                <strong>@item.VisitDate.ToPersianDateTime()</strong>
+                                @if (isCurrent)
+                                {
+                                    <span class="status-badge status-current">گزارش فعلی</span>
+                                }
+                                <span class="@itemReviewBadge">@item.PhysicianReviewStatus</span>
+                                <span class="@itemPriorityBadge">@item.ReportPriority</span>
+                            </span>
+                            <span class="rc33-head-meta">
+                                <span>پرستار: @(item.VisitNurseName ?? item.HomeCarePlan?.NurseName ?? "-")</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </span>
+                        </button>
+
+                        <div id="@collapseId" class="collapse @(isCurrent ? "show" : "")">
+                            <div class="rc33-timeline-body">
+                                <div class="rc33-event-grid">
+                                    <div class="rc33-event nurse-event">
+                                        <div class="rc33-event-icon"><i class="bi bi-journal-medical"></i></div>
+                                        <div class="rc33-event-content">
+                                            <div class="rc33-event-title">گزارش پرستار</div>
+                                            <div class="timeline-vitals mt-2">
+                                                <span>فشار: @(item.SystolicBloodPressure.HasValue ? $"{item.SystolicBloodPressure}/{item.DiastolicBloodPressure}" : "-")</span>
+                                                <span>O2: @(item.OxygenSaturation.HasValue ? $"{item.OxygenSaturation}%" : "-")</span>
+                                                <span>دما: @(item.Temperature?.ToString() ?? "-")</span>
+                                                <span>نبض: @(item.Pulse?.ToString() ?? "-")</span>
+                                            </div>
+                                            <p class="mb-0 mt-2">@briefReport</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="rc33-event @(hasOrder ? "order-event" : "pending-event")">
+                                        <div class="rc33-event-icon"><i class="bi @(hasOrder ? "bi-prescription2" : "bi-hourglass-split")"></i></div>
+                                        <div class="rc33-event-content">
+                                            <div class="rc33-event-title">دستور پزشک</div>
+                                            @if (hasOrder)
+                                            {
+                                                <p class="mb-2 mt-2">@briefOrder</p>
+                                                <div class="d-flex gap-2 flex-wrap">
+                                                    <span class="badge bg-success-subtle text-success">پزشک: @(item.PhysicianUser?.FullName ?? "ثبت نشده")</span>
+                                                    <span class="badge bg-light text-dark">زمان بررسی: @(item.PhysicianReviewedAt.HasValue ? item.PhysicianReviewedAt.Value.ToPersianDateTime() : "-")</span>
+                                                </div>
+                                            }
+                                            else if (item.NeedDoctorReview)
+                                            {
+                                                <p class="mb-0 mt-2 text-warning-emphasis">این گزارش هنوز منتظر ثبت دستور پزشک است.</p>
+                                            }
+                                            else
+                                            {
+                                                <p class="mb-0 mt-2 text-muted">برای این گزارش دستور پزشک لازم ثبت نشده است.</p>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="rc33-event seen-event">
+                                        <div class="rc33-event-icon"><i class="bi bi-eye"></i></div>
+                                        <div class="rc33-event-content">
+                                            <div class="rc33-event-title">تأیید دریافت شرکت هوم‌کر</div>
+                                            @if (item.OrderSeenAt.HasValue)
+                                            {
+                                                <p class="mb-0 mt-2">دریافت شده در @item.OrderSeenAt.Value.ToPersianDateTime()</p>
+                                            }
+                                            else if (hasOrder)
+                                            {
+                                                <p class="mb-0 mt-2 text-info-emphasis">دستور ثبت شده اما هنوز دریافت آن توسط شرکت هوم‌کر تأیید نشده است.</p>
+                                            }
+                                            else
+                                            {
+                                                <p class="mb-0 mt-2 text-muted">پس از ثبت دستور پزشک قابل پیگیری است.</p>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3 d-flex gap-2 flex-wrap justify-content-end">
+                                    @if (!isCurrent)
+                                    {
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">مشاهده جزئیات</a>
+                                    }
+                                    @if (canAddPhysicianOrder && item.NeedDoctorReview && item.PhysicianReviewStatus != "بررسی‌شده")
+                                    {
+                                        <a asp-action="PhysicianOrder" asp-route-id="@item.Id" class="btn btn-sm btn-main">ثبت دستور پزشک</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="timeline-no-result d-none">موردی مطابق این فیلتر پیدا نشد.</div>
+    }
+</div>
+
+<style>
+    .clinical-header{align-items:center}
+    .clinical-summary-strip{display:grid;grid-template-columns:1.35fr repeat(4,1fr);gap:12px}
+    .summary-tile{display:flex;gap:12px;align-items:center;border:1px solid #e2e8f0;background:rgba(255,255,255,.94);border-radius:22px;padding:14px 16px;box-shadow:0 14px 35px rgba(15,23,42,.055)}
+    .summary-tile small{display:block;color:#64748b;font-size:.78rem;margin-bottom:3px}
+    .summary-tile strong{display:block;color:#0f172a;font-size:.95rem;line-height:1.7}
+    .summary-icon{width:42px;height:42px;border-radius:16px;background:#ecfdf5;color:#0f766e;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex:0 0 auto}
+    .summary-icon.warning{background:#fff7ed;color:#c2410c}.summary-icon.success{background:#f0fdf4;color:#15803d}
+    .current-report-panel,.status-panel,.physician-order-panel,.homecare-timeline-panel{border-top:0!important;box-shadow:0 16px 40px rgba(15,23,42,.055)}
+    .panel-title{color:#0f766e;font-weight:800;display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px}
+    .status-badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 10px;font-weight:800;font-size:.78rem;border:1px solid transparent;line-height:1.4;white-space:nowrap}
+    .status-current{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+    .status-waiting,.order-pending{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+    .status-reviewed,.order-done{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
+    .status-neutral{background:#f8fafc;color:#475569;border-color:#cbd5e1}
+    .priority-urgent{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+    .priority-important{background:#fffbeb;color:#b45309;border-color:#fde68a}
+    .priority-normal{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+    .vital-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .vital-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:18px;padding:12px;text-align:center}
+    .vital-card span{display:block;color:#64748b;font-size:.82rem}.vital-card strong{display:block;color:#0f766e;font-size:1.05rem;margin-top:4px}
+    .clinical-note-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.clinical-note-box{border:1px dashed #cbd5e1;border-radius:18px;padding:12px;background:#fff}.clinical-note-box small{color:#64748b}.clinical-note-box p{margin:.35rem 0 0;line-height:1.9}
+    .status-line{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #f1f5f9;padding:10px 0;align-items:center}.status-line span:first-child{color:#64748b}.status-line b{color:#0f172a;font-weight:700;text-align:left}
+    .homecare-report-box,.physician-order-text{border:1px solid #e5e7eb;border-radius:18px;background:#fff;padding:16px;white-space:pre-line;line-height:1.9}
+    .order-ack-card{border:1px solid #e2e8f0;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .order-ack-card.ack-waiting{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+    .order-ack-card.ack-done{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+    .order-ack-icon{width:42px;height:42px;border-radius:16px;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:0 0 auto}
+    .order-ack-title{font-weight:900}
+    .order-ack-meta span{border:1px solid rgba(148,163,184,.35);background:rgba(255,255,255,.65);border-radius:999px;padding:4px 10px;font-size:.82rem;color:#334155}
+    .compact-empty-state{border:1px dashed #fed7aa;background:#fff7ed;border-radius:18px;padding:14px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#c2410c}.compact-empty-state i{font-size:1.35rem}
+    .homecare-timeline{position:relative;padding-right:24px}.homecare-timeline:before{content:"";position:absolute;right:8px;top:8px;bottom:8px;width:2px;background:linear-gradient(#cbd5e1,#e2e8f0)}.homecare-timeline-item{position:relative;margin-bottom:14px}.homecare-timeline-item .timeline-dot{position:absolute;right:-22px;top:18px;width:16px;height:16px;border-radius:50%;background:#64748b;border:3px solid #f8fafc;box-shadow:0 0 0 2px #cbd5e1}.homecare-timeline-item.current .timeline-dot{background:#2563eb;box-shadow:0 0 0 2px #bfdbfe}.timeline-card{border:1px solid #e5e7eb;border-radius:20px;background:#fff;padding:16px;line-height:1.9;box-shadow:0 12px 30px rgba(15,23,42,.04)}.homecare-timeline-item.current .timeline-card{border-color:#bfdbfe;background:#eff6ff;box-shadow:0 18px 40px rgba(37,99,235,.10)}.timeline-vitals{display:flex;flex-wrap:wrap;gap:8px}.timeline-vitals span{background:#f8fafc;border:1px solid #eef2f7;border-radius:999px;padding:4px 10px;font-size:.85rem;color:#334155}.timeline-order{border:1px dashed #bbf7d0;background:#f0fdf4;border-radius:14px;padding:10px 12px;color:#15803d;display:flex;gap:8px;align-items:flex-start}.timeline-order.pending{border-color:#fed7aa;background:#fff7ed;color:#c2410c}
+
+    .rc33-timeline-panel{overflow:hidden}
+    .timeline-filter{border:1px solid #dbeafe;background:#fff;color:#1d4ed8;border-radius:999px;padding:6px 12px;font-weight:800;font-size:.8rem;transition:.2s}
+    .timeline-filter:hover,.timeline-filter.active{background:#eff6ff;border-color:#93c5fd;color:#1e40af;box-shadow:0 8px 18px rgba(37,99,235,.10)}
+    .rc33-timeline{position:relative;display:flex;flex-direction:column;gap:12px}
+    .rc33-timeline-item{display:grid;grid-template-columns:34px 1fr;gap:10px;transition:.2s}
+    .rc33-timeline-marker{position:relative;display:flex;justify-content:center}.rc33-dot{width:18px;height:18px;border-radius:50%;background:#94a3b8;border:4px solid #fff;box-shadow:0 0 0 2px #cbd5e1;margin-top:18px;z-index:2}.rc33-line{position:absolute;top:35px;bottom:-18px;width:2px;background:#e2e8f0}.rc33-timeline-item:last-child .rc33-line{display:none}.rc33-timeline-item.current .rc33-dot{background:#2563eb;box-shadow:0 0 0 2px #bfdbfe}
+    .rc33-timeline-card{border:1px solid #e5e7eb;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(15,23,42,.04);overflow:hidden}.rc33-timeline-item.current .rc33-timeline-card{border-color:#bfdbfe;background:#eff6ff;box-shadow:0 18px 40px rgba(37,99,235,.10)}
+    .rc33-timeline-head{width:100%;border:0;background:transparent;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:right;color:#0f172a}.rc33-head-main,.rc33-head-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rc33-head-meta{color:#64748b;font-size:.85rem}.rc33-timeline-head .bi-chevron-down{transition:.2s}.rc33-timeline-head[aria-expanded="true"] .bi-chevron-down{transform:rotate(180deg)}
+    .rc33-timeline-body{padding:0 16px 16px}.rc33-event-grid{display:grid;grid-template-columns:1fr;gap:10px}.rc33-event{display:grid;grid-template-columns:40px 1fr;gap:10px;border:1px solid #eef2f7;border-radius:18px;background:#fff;padding:12px}.rc33-event-icon{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#0f766e;font-size:1.15rem}.rc33-event-title{font-weight:900;color:#0f172a}.order-event{border-color:#bbf7d0;background:#f0fdf4}.order-event .rc33-event-icon{background:#dcfce7;color:#15803d}.pending-event{border-color:#fed7aa;background:#fff7ed}.pending-event .rc33-event-icon{background:#ffedd5;color:#c2410c}.seen-event .rc33-event-icon{background:#e0f2fe;color:#0369a1}.timeline-no-result{border:1px dashed #cbd5e1;background:#f8fafc;border-radius:18px;padding:16px;text-align:center;color:#64748b;font-weight:800}
+    @@media(max-width:1200px){.clinical-summary-strip{grid-template-columns:repeat(2,1fr)}.last-order-tile{grid-column:span 2}}@@media(max-width:768px){.clinical-summary-strip,.vital-card-grid,.clinical-note-grid{grid-template-columns:1fr}.status-line{align-items:flex-start}.homecare-timeline{padding-right:18px}.homecare-timeline-item .timeline-dot{right:-19px}.summary-tile{border-radius:18px}}
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const filters = document.querySelectorAll('.timeline-filter');
+        const items = document.querySelectorAll('.rc33-timeline-item');
+        const empty = document.querySelector('.timeline-no-result');
+        filters.forEach(btn => {
+            btn.addEventListener('click', function () {
+                filters.forEach(x => x.classList.remove('active'));
+                this.classList.add('active');
+                const filter = this.dataset.filter || 'all';
+                let visibleCount = 0;
+                items.forEach(item => {
+                    const tags = (item.dataset.timelineTags || '').split(' ');
+                    const visible = filter === 'all' || tags.includes(filter);
+                    item.classList.toggle('d-none', !visible);
+                    if (visible) visibleCount++;
+                });
+                if (empty) empty.classList.toggle('d-none', visibleCount !== 0);
+            });
+        });
+    });
+</script>

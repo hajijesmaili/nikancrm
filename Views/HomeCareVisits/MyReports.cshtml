@@ -1,0 +1,36 @@
+@model IEnumerable<HomeCareVisit>
+@{
+    ViewData["Title"] = "گزارش‌های من";
+}
+<div class="page-header">
+    <div>
+        <h4><i class="bi bi-journal-medical"></i> گزارش‌های من</h4>
+        <p>گزارش‌های ثبت‌شده توسط شما برای بیماران هوم‌کر</p>
+    </div>
+    <a asp-action="SelectPlan" class="btn btn-main"><i class="bi bi-plus-lg"></i> ثبت گزارش جدید</a>
+</div>
+<div class="panel">
+    <div class="table-responsive-mobile">
+        <table class="table">
+            <thead><tr><th>بیمار</th><th>تاریخ مراجعه</th><th>نوع مراجعه</th><th>فوریت</th><th>وضعیت بررسی</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6" class="text-muted text-center py-4">هنوز گزارشی ثبت نکرده‌اید.</td></tr>
+            }
+            @foreach (var item in Model)
+            {
+                var statusClass = item.PhysicianReviewStatus == "بررسی‌شده" ? "bg-success" : item.NeedDoctorReview ? "bg-warning text-dark" : "bg-light text-dark";
+                <tr>
+                    <td><strong>@item.HomeCarePlan?.Patient?.FullName</strong></td>
+                    <td>@item.VisitDate.ToPersianDate() <span class="text-muted small">@item.VisitDate.ToString("HH:mm")</span></td>
+                    <td>@item.VisitType</td>
+                    <td>@item.ReportPriority</td>
+                    <td><span class="badge @statusClass">@item.PhysicianReviewStatus</span></td>
+                    <td><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-light">جزئیات</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

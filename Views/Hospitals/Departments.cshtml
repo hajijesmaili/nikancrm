@@ -1,0 +1,74 @@
+@model IEnumerable<HospitalDepartment>
+@{
+    var hospital = ViewBag.Hospital as SettingOption;
+    ViewData["Title"] = "بخش‌های بیمارستان";
+}
+
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = $"بخش‌های {hospital?.Title}",
+    Description = "بخش‌های داخلی این بیمارستان را تعریف کنید تا در ثبت بستری بر اساس بیمارستان انتخاب شوند.",
+    Actions = new List<PageHeaderActionViewModel>
+    {
+        new() { Text = "بازگشت به بیمارستان‌ها", ActionName = "Index", Icon = "bi-arrow-right", CssClass = "btn btn-back" },
+        new() { Text = "افزودن بخش", Url = Url.Action("CreateDepartment", "Hospitals", new { hospitalId = hospital?.Id }), Icon = "bi-plus-lg", CssClass = "btn btn-main" }
+    }
+})
+
+<div class="panel">
+    @if (!Model.Any())
+    {
+        @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel
+        {
+            Icon = "bi-building-add",
+            Title = "بخشی ثبت نشده است",
+            Description = "برای این بیمارستان هنوز بخشی ثبت نشده است.",
+            ActionText = "افزودن بخش",
+            ActionUrl = Url.Action("CreateDepartment", "Hospitals", new { hospitalId = hospital?.Id }),
+            ActionIcon = "bi-plus-lg"
+        })
+    }
+    else
+    {
+        <div class="table-responsive-mobile">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>نام بخش</th>
+                        <th>ترتیب</th>
+                        <th>وضعیت</th>
+                        <th>توضیحات</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><b>@item.Title</b></td>
+                        <td>@item.SortOrder</td>
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success">فعال</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary">غیرفعال</span>
+                            }
+                        </td>
+                        <td class="text-muted small">@item.Description</td>
+                        <td class="action-cell">
+                            <a asp-action="EditDepartment" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a>
+                            <form asp-action="ToggleDepartment" asp-route-id="@item.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">@(item.IsActive ? "غیرفعال" : "فعال")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

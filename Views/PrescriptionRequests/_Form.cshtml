@@ -1,0 +1,282 @@
+@model PrescriptionRequest
+@{
+    var returnUrl = ViewBag.ReturnUrl as string;
+    var statusOptions = ViewBag.StatusOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var paymentStatusOptions = ViewBag.PaymentStatusOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var paymentMethodOptions = ViewBag.PaymentMethodOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var financialAdjustmentOptions = ViewBag.FinancialAdjustmentOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var priorityOptions = ViewBag.PriorityOptions as IEnumerable<string> ?? Array.Empty<string>();
+}
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="FollowUpId" />
+<input type="hidden" asp-for="HomeCareVisitId" />
+<input type="hidden" name="returnUrl" value="@returnUrl" />
+<input type="hidden" asp-for="RequestedByUserId" />
+<input type="hidden" asp-for="PrescribedByUserId" />
+<input type="hidden" asp-for="PrescribedAt" />
+<input type="hidden" asp-for="SmsStatus" />
+<input type="hidden" asp-for="SmsSentAt" />
+<input type="hidden" asp-for="SmsText" />
+<input type="hidden" asp-for="CreatedAt" />
+<input type="hidden" asp-for="IsExternalRequest" />
+<input type="hidden" asp-for="ExternalRequestToken" />
+<input type="hidden" asp-for="ExternalRequestIpAddress" />
+<input type="hidden" asp-for="ExternalRequestUserAgent" />
+<input type="hidden" asp-for="ExternalReviewedAt" />
+<input type="hidden" asp-for="ExternalReviewedByUserId" />
+<input type="hidden" asp-for="FinancialHandledByUserId" />
+<input type="hidden" asp-for="FinancialHandledAt" />
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="prescription-internal-shell">
+    <div class="prescription-internal-hero">
+        <div>
+            <span class="prescription-internal-eyebrow">مدیریت نسخه</span>
+            <h2>ثبت سریع درخواست نسخه</h2>
+            <p>فقط اطلاعات ضروری را تکمیل کنید. جزئیات بیشتر فقط در صورت نیاز باز می‌شوند.</p>
+        </div>
+        <div class="prescription-internal-status">
+            <span><i class="bi bi-cash-coin"></i> @Model.PaymentStatus</span>
+            <span><i class="bi bi-file-medical"></i> @Model.Status</span>
+        </div>
+    </div>
+
+    @if (Model.IsExternalRequest)
+    {
+        <div class="prescription-review-card">
+            <div class="prescription-card-title">
+                <i class="bi bi-globe2"></i>
+                <span>درخواست عمومی ثبت‌شده</span>
+            </div>
+            <div class="prescription-review-grid">
+                <div><small>کد پیگیری</small><strong>@(Model.ExternalRequestToken ?? "ثبت نشده")</strong></div>
+                <div><small>همراه</small><strong>@(Model.CompanionName ?? "ثبت نشده")</strong></div>
+                <div><small>موبایل همراه</small><strong>@(Model.CompanionMobile ?? "ثبت نشده")</strong></div>
+                <div><small>نسبت</small><strong>@(Model.CompanionRelation ?? "ثبت نشده")</strong></div>
+            </div>
+        </div>
+    }
+
+    <div class="prescription-internal-layout">
+        <section class="prescription-editor-card prescription-editor-card-main">
+            <div class="prescription-card-title">
+                <i class="bi bi-person-vcard"></i>
+                <span>اطلاعات اصلی</span>
+            </div>
+            <div class="prescription-card-hint">بیمار، نوع بیمه و خدمت مبنای تعرفه مهم‌ترین اطلاعات این درخواست هستند.</div>
+
+            <div class="prescription-compact-grid">
+                <div class="form-group">
+                    <label asp-for="PatientId" class="form-label"></label>
+                    <select asp-for="PatientId" class="form-select searchable-select" asp-items="ViewBag.PatientId"></select>
+                    <span asp-validation-for="PatientId" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="DoctorId" class="form-label"></label>
+                    <select asp-for="DoctorId" class="form-select searchable-select" asp-items="ViewBag.DoctorId">
+                        <option value="">انتخاب نشده</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="MedicalServiceId" class="form-label"></label>
+                    <select asp-for="MedicalServiceId" class="form-select searchable-select" asp-items="ViewBag.MedicalServiceId">
+                        <option value="">بدون خدمت مبنا</option>
+                    </select>
+                    <div class="form-text">مبلغ از خدمت نسخه‌نویسی/مشاوره نسخه خوانده شده و در همین درخواست ذخیره می‌شود.</div>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="InsuranceType" class="form-label"></label>
+                    <select asp-for="InsuranceType" class="form-select" asp-items="ViewBag.InsuranceTypes">
+                        <option value="">انتخاب نشده</option>
+                    </select>
+                    <span asp-validation-for="InsuranceType" class="text-danger"></span>
+                </div>
+
+                <div class="form-group form-group-wide">
+                    <label asp-for="InsuranceOtherTitle" class="form-label"></label>
+                    <input asp-for="InsuranceOtherTitle" class="form-control" placeholder="اگر نوع بیمه سایر است، عنوان بیمه را وارد کنید" />
+                    <span asp-validation-for="InsuranceOtherTitle" class="text-danger"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="prescription-editor-card prescription-editor-card-payment">
+            <div class="prescription-card-title">
+                <i class="bi bi-credit-card"></i>
+                <span>پرداخت و معافیت</span>
+            </div>
+            <div class="prescription-card-hint">تعرفه پایه تغییر نمی‌کند؛ فقط وضعیت مالی همین درخواست مشخص می‌شود.</div>
+
+            <div class="prescription-compact-grid">
+                <div class="form-group">
+                    <label asp-for="Amount" class="form-label"></label>
+                    <input asp-for="Amount" class="form-control" />
+                    <span asp-validation-for="Amount" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="FinancialAdjustmentType" class="form-label"></label>
+                    <select asp-for="FinancialAdjustmentType" class="form-select">
+                        @foreach (var item in financialAdjustmentOptions)
+                        {
+                            <option value="@item" selected="@(Model.FinancialAdjustmentType == item)">@item</option>
+                        }
+                    </select>
+                    <div class="form-text">مسئول فالواپ می‌تواند برای همین بیمار «رایگان» یا «تخفیف» ثبت کند.</div>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="DiscountAmount" class="form-label"></label>
+                    <input asp-for="DiscountAmount" class="form-control" placeholder="فقط برای حالت دارای تخفیف" />
+                    <span asp-validation-for="DiscountAmount" class="text-danger"></span>
+                </div>
+
+                <div class="form-group form-group-wide">
+                    <label asp-for="FinancialAdjustmentReason" class="form-label"></label>
+                    <input asp-for="FinancialAdjustmentReason" class="form-control" placeholder="برای رایگان یا تخفیف، دلیل را وارد کنید" />
+                    <span asp-validation-for="FinancialAdjustmentReason" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="PaymentStatus" class="form-label"></label>
+                    <select asp-for="PaymentStatus" class="form-select">
+                        @foreach (var item in paymentStatusOptions)
+                        {
+                            <option value="@item" selected="@(Model.PaymentStatus == item)">@item</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="PaymentMethod" class="form-label"></label>
+                    <select asp-for="PaymentMethod" class="form-select">
+                        @foreach (var item in paymentMethodOptions)
+                        {
+                            <option value="@item" selected="@(Model.PaymentMethod == item)">@item</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="PaymentTrackingNumber" class="form-label"></label>
+                    <input asp-for="PaymentTrackingNumber" class="form-control" placeholder="کد/شماره پیگیری پرداخت" />
+                    <span asp-validation-for="PaymentTrackingNumber" class="text-danger"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="prescription-editor-card prescription-editor-card-prescription">
+            <div class="prescription-card-title">
+                <i class="bi bi-file-earmark-medical"></i>
+                <span>ثبت نسخه و پیامک</span>
+            </div>
+            <div class="prescription-card-hint">پس از ثبت نسخه در سامانه نسخه‌نویسی، کد رهگیری را وارد کنید تا متن پیامک آماده شود.</div>
+
+            <div class="prescription-compact-grid">
+                <div class="form-group">
+                    <label asp-for="PrescriptionTrackingCode" class="form-label"></label>
+                    <input asp-for="PrescriptionTrackingCode" class="form-control" placeholder="کد رهگیری نسخه" />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" class="form-select">
+                        @foreach (var item in statusOptions)
+                        {
+                            <option value="@item" selected="@(Model.Status == item)">@item</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="prescription-editor-card prescription-editor-card-note">
+            <div class="prescription-card-title">
+                <i class="bi bi-chat-square-text"></i>
+                <span>توضیحات</span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="RequestDescription" class="form-label"></label>
+                <textarea asp-for="RequestDescription" class="form-control prescription-note-textarea" rows="5" placeholder="علت درخواست نسخه، توضیح فالواپ یا درخواست بیمار"></textarea>
+            </div>
+        </section>
+    </div>
+
+    <details class="prescription-more-details">
+        <summary>
+            <span><i class="bi bi-sliders"></i> جزئیات بیشتر</span>
+            <small>منبع، اولویت، تاریخ‌ها، کارت مقصد و توضیحات پزشک/مالی</small>
+        </summary>
+
+        <div class="prescription-more-grid">
+            <div class="form-group">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="RequestSource" class="form-label"></label>
+                <input asp-for="RequestSource" class="form-control" />
+                <span asp-validation-for="RequestSource" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Priority" class="form-label"></label>
+                <select asp-for="Priority" class="form-select">
+                    @foreach (var item in priorityOptions)
+                    {
+                        <option value="@item" selected="@(Model.Priority == item)">@item</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="RequestDate" class="form-label"></label>
+                <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="RequestDateHidden" value="@Model.RequestDate.ToPersianDateTime()" autocomplete="off" />
+                <input type="hidden" id="RequestDateHidden" asp-for="RequestDate" value="@Model.RequestDate.ToString("yyyy-MM-ddTHH:mm:ss")" />
+                <span asp-validation-for="RequestDate" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="DestinationCardNumber" class="form-label"></label>
+                <input asp-for="DestinationCardNumber" class="form-control" placeholder="شماره کارت مقصد برای کارت به کارت" />
+                <span asp-validation-for="DestinationCardNumber" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="PaymentDate" class="form-label"></label>
+                <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="PaymentDateHidden" value="@(Model.PaymentDate.HasValue ? Model.PaymentDate.Value.ToPersianDateTime() : string.Empty)" autocomplete="off" />
+                <input type="hidden" id="PaymentDateHidden" asp-for="PaymentDate" value="@(Model.PaymentDate.HasValue ? Model.PaymentDate.Value.ToString("yyyy-MM-ddTHH:mm:ss") : string.Empty)" />
+            </div>
+
+            <div class="form-group form-group-wide">
+                <label asp-for="DoctorNote" class="form-label"></label>
+                <textarea asp-for="DoctorNote" class="form-control" rows="4" placeholder="توضیح پزشک، در صورت نیاز"></textarea>
+            </div>
+
+            <div class="form-group form-group-wide">
+                <label asp-for="PaymentDescription" class="form-label"></label>
+                <textarea asp-for="PaymentDescription" class="form-control" rows="3" placeholder="توضیحات مالی یا توضیح کارت به کارت"></textarea>
+            </div>
+        </div>
+    </details>
+</div>
+
+<div class="form-actions prescription-sticky-actions mt-3">
+    <button type="submit" class="btn btn-main"><i class="bi bi-check2-circle"></i> ذخیره درخواست</button>
+    @if (!string.IsNullOrWhiteSpace(returnUrl))
+    {
+        <a href="@returnUrl" class="btn btn-light">بازگشت</a>
+    }
+    else
+    {
+        <a asp-action="Index" class="btn btn-light">بازگشت</a>
+    }
+</div>

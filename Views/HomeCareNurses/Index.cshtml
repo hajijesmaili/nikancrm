@@ -1,0 +1,38 @@
+@model List<AppUser>
+@{
+    ViewData["Title"] = "مدیریت پرستاران هوم‌کر";
+    var companyName = ViewBag.CompanyName as string;
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "مدیریت پرستاران", Description = string.IsNullOrWhiteSpace(companyName) ? "تعریف و مدیریت پرستاران شرکت‌های هوم‌کر" : $"پرستاران شرکت {companyName}", ActionText = "افزودن پرستار", ActionName = "Create", ActionIcon = "bi-person-plus" })
+
+<div class="panel mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-9"><label class="form-label">جستجو</label><input name="search" value="@ViewBag.Search" class="form-control" placeholder="نام، نام کاربری یا موبایل" /></div>
+        <div class="col-md-3 d-grid"><button class="btn btn-soft-primary"><i class="bi bi-search"></i> جستجو</button></div>
+    </form>
+</div>
+
+<div class="panel">
+    <div class="table-responsive-mobile">
+        <table class="table align-middle">
+            <thead><tr><th>نام پرستار</th><th>نام کاربری</th><th>موبایل</th><th>شرکت</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody>
+            @if (!Model.Any()) { <tr><td colspan="6" class="text-muted text-center py-4">هنوز پرستاری برای این شرکت تعریف نشده است.</td></tr> }
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td><strong>@item.FullName</strong></td><td dir="ltr">@item.Username</td><td dir="ltr">@item.Mobile</td><td>@item.HomeCareCompanyDisplay</td>
+                    <td><span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">@(item.IsActive ? "فعال" : "غیرفعال")</span></td>
+                    <td class="text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> ویرایش</a>
+                        <form asp-action="ToggleActive" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('وضعیت این پرستار تغییر کند؟');">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm @(item.IsActive ? "btn-outline-danger" : "btn-outline-success")"><i class="bi @(item.IsActive ? "bi-person-x" : "bi-person-check")"></i> @(item.IsActive ? "غیرفعال‌سازی" : "فعال‌سازی")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

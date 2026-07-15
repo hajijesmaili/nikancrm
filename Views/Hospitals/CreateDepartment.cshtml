@@ -1,0 +1,20 @@
+@model HospitalDepartment
+@{
+    var hospital = ViewBag.Hospital as SettingOption;
+    ViewData["Title"] = "افزودن بخش بیمارستان";
+}
+<div class="page-header">
+    <div>
+        <h4>افزودن بخش برای @hospital?.Title</h4>
+        <p>مثلاً ICU جنرال، CCU، داخلی یا اورژانس را برای این بیمارستان تعریف کنید.</p>
+    </div>
+</div>
+<div class="panel">
+    <form asp-action="CreateDepartment" method="post">
+        <partial name="_DepartmentForm" model="Model" />
+        <div class="mt-4 d-flex gap-2 flex-wrap">
+            <button class="btn btn-main" type="submit">ذخیره</button>
+            <a asp-action="Departments" asp-route-hospitalId="@hospital?.Id" class="btn-back btn btn-light"><i class="bi bi-arrow-right"></i> بازگشت به بخش‌ها</a>
+        </div>
+    </form>
+</div>

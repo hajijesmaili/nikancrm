@@ -1,0 +1,433 @@
+@model PagedResult<FollowUp>
+
+@functions {
+    private string FollowUpStatusText(FollowUp item)
+    {
+        var status = (item.Status ?? string.Empty).Trim();
+        if (item.IsStopped) return "قطع فالواپ";
+        if (status == "انجام شد") return "انجام شد";
+        if (status == "لغو شد") return "لغو شد";
+        if (status == "پاسخ نداد" || status == "پاسخ نداد - مختومه") return "پاسخ نداد - مختومه";
+        if (item.FollowUpDate.Date < DateTime.Today) return "عقب‌افتاده";
+        if (item.FollowUpDate.Date > DateTime.Today && status == "در انتظار انجام") return "در انتظار موعد";
+        return string.IsNullOrWhiteSpace(status) ? "در انتظار انجام" : status;
+    }
+
+    private string FollowUpStatusClass(FollowUp item)
+    {
+        var status = (item.Status ?? string.Empty).Trim();
+        if (item.IsStopped) return "status-cancelled";
+        if (status == "انجام شد") return "status-done";
+        if (status == "لغو شد") return "status-cancelled";
+        if (status == "پاسخ نداد" || status == "پاسخ نداد - مختومه") return "status-cancelled";
+        if (item.FollowUpDate.Date < DateTime.Today) return "status-overdue";
+        if (item.FollowUpDate.Date > DateTime.Today && status == "در انتظار انجام") return "status-scheduled";
+        return "status-progress";
+    }
+
+    private string GetFollowUpPhone(FollowUp item)
+    {
+        return item.Patient?.FollowUpPreferredMobile ?? item.Patient?.Mobile ?? string.Empty;
+    }
+
+    private string ActiveFilter(string? current, string value) => string.Equals(current, value, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+}
+@{
+    ViewData["Title"] = ViewBag.FilterTitle ?? "فالواپ‌ها";
+    var currentFilter = ViewBag.Filter as string;
+    var q = ViewBag.Q as string;
+    var statusFilter = ViewBag.StatusFilter as string;
+    var followUpStatusOptions = ViewBag.FollowUpStatusOptions as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var dateRange = ViewBag.DateRange as string;
+    DateTime? fromDate = ViewBag.FromDate is DateTime fd ? fd : null;
+    DateTime? toDate = ViewBag.ToDate is DateTime td ? td : null;
+    var resultDateRange = ViewBag.ResultDateRange as string;
+    DateTime? resultFromDate = ViewBag.ResultFromDate is DateTime rfd ? rfd : null;
+    DateTime? resultToDate = ViewBag.ResultToDate is DateTime rtd ? rtd : null;
+    var myTodayCount = ViewBag.MyTodayCount is int mtc ? mtc : 0;
+    var mineCount = ViewBag.MineCount is int mc ? mc : 0;
+    var overdueCount = ViewBag.OverdueCount is int oc ? oc : 0;
+    var doneCount = ViewBag.DoneCount is int dc ? dc : 0;
+    var pendingCount = ViewBag.PendingCount is int pc ? pc : 0;
+    var allCount = ViewBag.AllCount is int ac ? ac : 0;
+    var currentReturnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var firstFollowUpPatientIds = ViewBag.FirstFollowUpPatientIds as HashSet<int> ?? new HashSet<int>();
+}
+
+<div class="page-header followup-page-header">
+    <div>
+        <h4>@ViewData["Title"]</h4>
+        <p>مدیریت تماس‌ها، جستجوی سریع بیمار و ثبت نتیجه فالواپ</p>
+    </div>
+    <a asp-action="Create" class="btn btn-main"><i class="bi bi-plus-lg"></i> ثبت فالواپ</a>
+</div>
+
+<div class="followup-stat-grid">
+    <a asp-action="Index" asp-route-filter="mytoday" class="followup-stat-card @(currentFilter == "mytoday" ? "active" : "")">
+        <span class="stat-icon"><i class="bi bi-calendar2-check"></i></span>
+        <small>امروز من</small>
+        <strong>@PersianDateHelper.ToPersianDigits(myTodayCount)</strong>
+    </a>
+    <a asp-action="Index" asp-route-filter="mine" class="followup-stat-card @(currentFilter == "mine" ? "active" : "")">
+        <span class="stat-icon"><i class="bi bi-person-lines-fill"></i></span>
+        <small>کل فالواپ‌های من</small>
+        <strong>@PersianDateHelper.ToPersianDigits(mineCount)</strong>
+    </a>
+    <a asp-action="Index" asp-route-filter="overdue" class="followup-stat-card danger @(currentFilter == "overdue" ? "active" : "")">
+        <span class="stat-icon"><i class="bi bi-exclamation-triangle"></i></span>
+        <small>عقب‌افتاده‌های من</small>
+        <strong>@PersianDateHelper.ToPersianDigits(overdueCount)</strong>
+    </a>
+    <a asp-action="Index" asp-route-filter="all" asp-route-statusFilter="pending" class="followup-stat-card warning @(statusFilter == "pending" ? "active" : "")">
+        <span class="stat-icon"><i class="bi bi-hourglass-split"></i></span>
+        <small>در انتظار</small>
+        <strong>@PersianDateHelper.ToPersianDigits(pendingCount)</strong>
+    </a>
+    <a asp-action="Index" asp-route-filter="all" asp-route-statusFilter="انجام شد" class="followup-stat-card success @(statusFilter == "انجام شد" ? "active" : "")">
+        <span class="stat-icon"><i class="bi bi-check2-circle"></i></span>
+        <small>انجام‌شده</small>
+        <strong>@PersianDateHelper.ToPersianDigits(doneCount)</strong>
+    </a>
+    <a asp-action="Index" asp-route-filter="all" class="followup-stat-card neutral @(currentFilter == "all" && string.IsNullOrWhiteSpace(statusFilter) ? "active" : "")">
+        <span class="stat-icon"><i class="bi bi-list-check"></i></span>
+        <small>همه فالواپ‌ها</small>
+        <strong>@PersianDateHelper.ToPersianDigits(allCount)</strong>
+    </a>
+</div>
+
+<form method="get" class="followup-search-panel">
+    <input type="hidden" name="filter" value="@currentFilter" />
+    <div class="followup-search-main">
+        <label>جستجوی سریع</label>
+        <div class="followup-search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" name="q" value="@q" class="form-control" placeholder="نام بیمار، موبایل، کد ملی، موضوع یا نتیجه فالواپ" autocomplete="off" />
+        </div>
+    </div>
+    <div class="followup-filter-grid">
+        <div>
+            <label>وضعیت</label>
+            <select name="statusFilter" class="form-select">
+                <option value="">همه وضعیت‌ها</option>
+                <option value="pending" selected="@(statusFilter == "pending")">در انتظار اقدام</option>
+                <option value="overdue" selected="@(statusFilter == "overdue")">عقب‌افتاده</option>
+                @foreach (var st in followUpStatusOptions)
+                {
+                    <option value="@st" selected="@(statusFilter == st)">@st</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>بازه موعد فالواپ</label>
+            <select name="dateRange" id="followupDateRange" class="form-select">
+                <option value="">همه موعدها</option>
+                <option value="today" selected="@(dateRange == "today")">امروز</option>
+                <option value="yesterday" selected="@(dateRange == "yesterday")">دیروز</option>
+                <option value="last7" selected="@(dateRange == "last7")">۷ روز اخیر</option>
+                <option value="thisMonth" selected="@(dateRange == "thisMonth")">این ماه</option>
+                <option value="custom" selected="@(dateRange == "custom")">بازه دلخواه</option>
+            </select>
+        </div>
+        <div class="followup-custom-date-field" data-range-owner="followupDateRange">
+            <label>از موعد</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="followupFromDate" value="@(fromDate.HasValue ? fromDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۰۱" autocomplete="off" />
+            <input type="hidden" id="followupFromDate" name="fromDate" value="@fromDate.ToIsoDate()" />
+        </div>
+        <div class="followup-custom-date-field" data-range-owner="followupDateRange">
+            <label>تا موعد</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="followupToDate" value="@(toDate.HasValue ? toDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۳۱" autocomplete="off" />
+            <input type="hidden" id="followupToDate" name="toDate" value="@toDate.ToIsoDate()" />
+        </div>
+
+        <div>
+            <label>تاریخ ثبت نتیجه</label>
+            <select name="resultDateRange" id="followupResultDateRange" class="form-select">
+                <option value="">همه نتیجه‌ها</option>
+                <option value="today" selected="@(resultDateRange == "today")">امروز</option>
+                <option value="yesterday" selected="@(resultDateRange == "yesterday")">دیروز</option>
+                <option value="last7" selected="@(resultDateRange == "last7")">۷ روز اخیر</option>
+                <option value="thisMonth" selected="@(resultDateRange == "thisMonth")">این ماه</option>
+                <option value="custom" selected="@(resultDateRange == "custom")">بازه دلخواه</option>
+            </select>
+        </div>
+        <div class="followup-custom-date-field" data-range-owner="followupResultDateRange">
+            <label>از ثبت نتیجه</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="followupResultFromDate" value="@(resultFromDate.HasValue ? resultFromDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۰۱" autocomplete="off" />
+            <input type="hidden" id="followupResultFromDate" name="resultFromDate" value="@resultFromDate.ToIsoDate()" />
+        </div>
+        <div class="followup-custom-date-field" data-range-owner="followupResultDateRange">
+            <label>تا ثبت نتیجه</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="followupResultToDate" value="@(resultToDate.HasValue ? resultToDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۳۱" autocomplete="off" />
+            <input type="hidden" id="followupResultToDate" name="resultToDate" value="@resultToDate.ToIsoDate()" />
+        </div>
+    </div>
+    <div class="followup-filter-actions">
+        <button type="submit" class="btn btn-main"><i class="bi bi-funnel"></i> اعمال فیلتر</button>
+        <a asp-action="Index" asp-route-filter="@currentFilter" class="btn btn-light">پاک کردن</a>
+    </div>
+</form>
+
+<div class="followup-chip-row">
+    <a asp-action="Index" asp-route-filter="mytoday" class="followup-chip @ActiveFilter(currentFilter, "mytoday")">فالواپ‌های امروز من</a>
+    <a asp-action="Index" asp-route-filter="overdue" class="followup-chip @ActiveFilter(currentFilter, "overdue")">عقب‌افتاده</a>
+    <a asp-action="Index" asp-route-filter="all" class="followup-chip @ActiveFilter(currentFilter, "all")">همه فالواپ‌های من</a>
+</div>
+
+<div class="panel desktop-table followup-table-panel">
+    <div class="followup-table-summary">
+        <strong>@ViewData["Title"]</strong>
+        <span>نمایش @PersianDateHelper.ToPersianDigits(Model.TotalItems) مورد</span>
+    </div>
+    <div class="table-responsive-mobile">
+        <table class="table followup-table">
+            <thead>
+                <tr>
+                    <th data-sort-key="بیمار">بیمار و تماس</th>
+                    <th data-sort-key="موضوع">موضوع</th>
+                    <th data-sort-key="تاریخ">تاریخ/موعد</th>
+                    <th data-sort-key="مسئول">مسئول</th>
+                    <th data-sort-key="ارجاع مرتبط">ارجاع مرتبط</th>
+                    <th data-sort-key="وضعیت">وضعیت</th>
+                    <th data-sortable="false">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr>
+                    <td colspan="7">
+                        <div class="followup-empty-state">
+                            <i class="bi bi-calendar-x"></i>
+                            <strong>فالواپی برای این جستجو یا فیلتر پیدا نشد.</strong>
+                            <span>فیلترها را تغییر بده یا یک فالواپ جدید ثبت کن.</span>
+                            <a asp-action="Create" class="btn btn-main btn-sm"><i class="bi bi-plus-lg"></i> ثبت فالواپ</a>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach(var item in Model.Items)
+            {
+                <tr>
+                    <td>
+                        <div class="followup-patient-cell">
+                            <div class="followup-avatar">@((item.Patient?.FirstName ?? "ب").Substring(0,1))</div>
+                            <div>
+                                <div class="fw-bold followup-patient-name-line">
+                                    <span>@item.Patient?.FullName</span>
+                                    @if (firstFollowUpPatientIds.Contains(item.PatientId))
+                                    {
+                                        <span class="first-followup-badge" title="این بیمار قبلاً فالواپ انجام‌شده ندارد؛ برای بررسی اولیه زمان بیشتری در نظر بگیرید."><i class="bi bi-stars"></i> اولین فالواپ</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(GetFollowUpPhone(item)))
+                                {
+                                    <a href="tel:@GetFollowUpPhone(item)" class="followup-phone-link"><i class="bi bi-telephone"></i> @PersianDateHelper.ToPersianDigits(GetFollowUpPhone(item))</a>
+                                }
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="followup-subject-text">@item.Subject</span></td>
+                    <td><span class="followup-date-pill">@item.FollowUpDate.ToPersianDateTime()</span></td>
+                    <td>@(item.AssignedToUser?.FullName ?? "بدون مسئول")</td>
+                    <td>@(item.PatientReferral?.DisplayTitle ?? "عمومی")</td>
+                    <td>
+                        <span class="status-badge @FollowUpStatusClass(item)">@FollowUpStatusText(item)</span>
+                        @if (item.IsStopped)
+                        {
+                            <span class="followup-stopped-badge" title="برای این مورد فالواپ بعدی ساخته نمی‌شود"><i class="bi bi-slash-circle"></i> قطع فالواپ</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.Result))
+                        {
+                            <span class="followup-result-mini-badge" title="نتیجه ثبت شده است"><i class="bi bi-journal-text"></i> نتیجه</span>
+                        }
+                    </td>
+                    <td class="action-cell list-action-cell">
+                        <div class="patient-icon-actions list-icon-actions" aria-label="عملیات فالواپ">
+                            <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon primary" data-tooltip="پرونده بیمار" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+                            @if (!string.IsNullOrWhiteSpace(item.Patient?.Mobile))
+                            {
+                                <a href="tel:@GetFollowUpPhone(item)" class="patient-action-icon info" data-tooltip="تماس با بیمار" title="تماس با بیمار"><i class="bi bi-telephone"></i></a>
+                            }
+                            <a asp-action="Result" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon follow" data-tooltip="درج نتیجه" title="درج نتیجه"><i class="bi bi-check2-circle"></i></a>
+            <a asp-controller="PrescriptionRequests" asp-action="Create" asp-route-followUpId="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon note" data-tooltip="درخواست نسخه" title="درخواست نسخه"><i class="bi bi-prescription2"></i></a>
+                            @if (!string.IsNullOrWhiteSpace(item.Result))
+                            {
+                                <button type="button"
+                                        class="patient-action-icon note followup-result-view-btn"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#followUpResultModal"
+                                        data-patient="@item.Patient?.FullName"
+                                        data-subject="@item.Subject"
+                                        data-result="@item.Result"
+                                        data-result-at='@(item.ResultAt.HasValue ? item.ResultAt.Value.ToPersianDateTime() : "ثبت نشده")'
+                                        data-assigned='@(item.AssignedToUser?.FullName ?? "بدون مسئول")'
+                                        data-tooltip="مشاهده نتیجه"
+                                        title="مشاهده نتیجه"><i class="bi bi-eye"></i></button>
+                            }
+                            else
+                            {
+                                <button type="button" class="patient-action-icon muted" disabled data-tooltip="نتیجه‌ای ثبت نشده است" title="نتیجه‌ای ثبت نشده است"><i class="bi bi-eye-slash"></i></button>
+                            }
+                            <a asp-action="Edit" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon success" data-tooltip="ویرایش فالواپ" title="ویرایش فالواپ"><i class="bi bi-pencil-square"></i></a>
+                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline followup-delete-form" onsubmit="return confirm('آیا از حذف این فالواپ مطمئن هستید؟ این عملیات قابل بازگشت نیست.');">
+                                <input type="hidden" name="returnUrl" value="@currentReturnUrl" />
+                                <button type="submit" class="patient-action-icon danger" data-tooltip="حذف فالواپ" title="حذف فالواپ"><i class="bi bi-trash3"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mobile-card-list followup-mobile-list">
+@foreach(var item in Model.Items)
+{
+    <div class="mobile-card followup-mobile-card">
+        <div class="followup-mobile-top">
+            <div class="followup-mobile-name-wrap">
+                <strong>@item.Patient?.FullName</strong>
+                @if (firstFollowUpPatientIds.Contains(item.PatientId))
+                {
+                    <span class="first-followup-badge" title="این بیمار قبلاً فالواپ انجام‌شده ندارد؛ برای بررسی اولیه زمان بیشتری در نظر بگیرید."><i class="bi bi-stars"></i> اولین فالواپ</span>
+                }
+            </div>
+            <span class="status-badge @FollowUpStatusClass(item)">@FollowUpStatusText(item)</span>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(item.Patient?.Mobile))
+        {
+            @if (!string.IsNullOrWhiteSpace(GetFollowUpPhone(item)))
+            {
+                <a href="tel:@GetFollowUpPhone(item)" class="mobile-followup-phone"><i class="bi bi-telephone"></i><span>@PersianDateHelper.ToPersianDigits(GetFollowUpPhone(item))</span></a>
+            }
+        }
+        <p class="followup-mobile-subject">@item.Subject</p>
+        <div class="followup-mobile-meta">
+            <span><i class="bi bi-calendar-event"></i> @item.FollowUpDate.ToPersianDateTime()</span>
+            <span><i class="bi bi-person-badge"></i> @(item.AssignedToUser?.FullName ?? "بدون مسئول")</span>
+            <span><i class="bi bi-signpost-split"></i> @(item.PatientReferral?.DisplayTitle ?? "عمومی")</span>
+        </div>
+        @if (item.IsStopped)
+        {
+            <div class="followup-mobile-result-hint"><i class="bi bi-slash-circle"></i> قطع فالواپ فعال است؛ فالواپ بعدی ساخته نمی‌شود.</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(item.Result))
+        {
+            <div class="followup-mobile-result-hint"><i class="bi bi-journal-text"></i> نتیجه ثبت شده است؛ از آیکون چشم مشاهده کنید.</div>
+        }
+        <div class="patient-icon-actions mobile-list-icon-actions" aria-label="عملیات فالواپ">
+            @if (!string.IsNullOrWhiteSpace(item.Patient?.Mobile))
+            {
+                <a href="tel:@GetFollowUpPhone(item)" class="patient-action-icon info" data-tooltip="تماس با بیمار" title="تماس با بیمار"><i class="bi bi-telephone"></i></a>
+            }
+            <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon primary" data-tooltip="پرونده بیمار" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+            <a asp-action="Result" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon follow" data-tooltip="درج نتیجه" title="درج نتیجه"><i class="bi bi-check2-circle"></i></a>
+            <a asp-controller="PrescriptionRequests" asp-action="Create" asp-route-followUpId="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon note" data-tooltip="درخواست نسخه" title="درخواست نسخه"><i class="bi bi-prescription2"></i></a>
+            @if (!string.IsNullOrWhiteSpace(item.Result))
+            {
+                <button type="button"
+                        class="patient-action-icon note followup-result-view-btn"
+                        data-bs-toggle="modal"
+                        data-bs-target="#followUpResultModal"
+                        data-patient="@item.Patient?.FullName"
+                        data-subject="@item.Subject"
+                        data-result="@item.Result"
+                        data-result-at='@(item.ResultAt.HasValue ? item.ResultAt.Value.ToPersianDateTime() : "ثبت نشده")'
+                        data-assigned='@(item.AssignedToUser?.FullName ?? "بدون مسئول")'
+                        data-tooltip="مشاهده نتیجه"
+                        title="مشاهده نتیجه"><i class="bi bi-eye"></i></button>
+            }
+            else
+            {
+                <button type="button" class="patient-action-icon muted" disabled data-tooltip="نتیجه‌ای ثبت نشده است" title="نتیجه‌ای ثبت نشده است"><i class="bi bi-eye-slash"></i></button>
+            }
+            <a asp-action="Edit" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon success" data-tooltip="ویرایش فالواپ" title="ویرایش فالواپ"><i class="bi bi-pencil-square"></i></a>
+            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline followup-delete-form" onsubmit="return confirm('آیا از حذف این فالواپ مطمئن هستید؟ این عملیات قابل بازگشت نیست.');">
+                <input type="hidden" name="returnUrl" value="@currentReturnUrl" />
+                <button type="submit" class="patient-action-icon danger" data-tooltip="حذف فالواپ" title="حذف فالواپ"><i class="bi bi-trash3"></i></button>
+            </form>
+        </div>
+    </div>
+}
+</div>
+
+@await Html.PartialAsync("_Paging", Model)
+
+<div class="modal fade" id="followUpResultModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content followup-result-modal-content">
+            <div class="modal-header border-0">
+                <div>
+                    <h6 class="modal-title"><i class="bi bi-journal-text"></i> نتیجه فالواپ</h6>
+                    <div class="text-muted small" id="followUpResultModalMeta"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="بستن"></button>
+            </div>
+            <div class="modal-body">
+                <div class="followup-result-modal-info">
+                    <span><strong>بیمار:</strong> <b id="followUpResultModalPatient">-</b></span>
+                    <span><strong>موضوع:</strong> <b id="followUpResultModalSubject">-</b></span>
+                    <span><strong>مسئول:</strong> <b id="followUpResultModalAssigned">-</b></span>
+                </div>
+                <div class="followup-result-full-text" id="followUpResultModalText"></div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">بستن</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    function toggleCustomDateFields(selectId) {
+        var select = document.getElementById(selectId);
+        if (!select) return;
+        var isCustom = select.value === 'custom';
+        document.querySelectorAll('[data-range-owner="' + selectId + '"]').forEach(function (box) {
+            box.classList.toggle('d-none', !isCustom);
+            box.querySelectorAll('input, select, textarea').forEach(function (input) {
+                input.disabled = !isCustom;
+            });
+        });
+    }
+
+    function initCustomDateFields() {
+        ['followupDateRange', 'followupResultDateRange'].forEach(function (selectId) {
+            var select = document.getElementById(selectId);
+            if (!select) return;
+            select.addEventListener('change', function () { toggleCustomDateFields(selectId); });
+            toggleCustomDateFields(selectId);
+        });
+    }
+
+
+
+    function initFollowUpResultModal() {
+        var modalEl = document.getElementById('followUpResultModal');
+        if (!modalEl) return;
+        modalEl.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            if (!button) return;
+            document.getElementById('followUpResultModalPatient').textContent = button.getAttribute('data-patient') || '-';
+            document.getElementById('followUpResultModalSubject').textContent = button.getAttribute('data-subject') || '-';
+            document.getElementById('followUpResultModalAssigned').textContent = button.getAttribute('data-assigned') || '-';
+            document.getElementById('followUpResultModalMeta').textContent = 'تاریخ ثبت نتیجه: ' + (button.getAttribute('data-result-at') || 'ثبت نشده');
+            document.getElementById('followUpResultModalText').textContent = button.getAttribute('data-result') || 'نتیجه‌ای ثبت نشده است.';
+        });
+    }
+
+    function initFollowUpPageScripts() {
+        initCustomDateFields();
+        initFollowUpResultModal();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initFollowUpPageScripts);
+    } else {
+        initFollowUpPageScripts();
+    }
+})();
+</script>

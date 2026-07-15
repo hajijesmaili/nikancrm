@@ -1,0 +1,7 @@
+@model PagedResult<Referrer>
+@{ ViewData["Title"] = "معرف‌ها"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "معرف‌ها و رابط‌ها", Description = "مدیریت معرف‌های قابل پرداخت و منابع شخصی ورود بیمار", ActionText = "معرف جدید", ActionName = "Create", ActionIcon = "bi-plus-lg" })
+<div class="panel mb-3"><form method="get" class="row g-2"><div class="col-md-10"><input name="q" value="@ViewBag.Search" class="form-control" placeholder="جستجو بر اساس نام، موبایل یا نوع معرف" /></div><div class="col-md-2"><button class="btn btn-main w-100">جستجو</button></div></form></div>
+<div class="panel"><div class="table-responsive-mobile"><table class="table"><thead><tr><th>معرف</th><th>نوع</th><th>موبایل</th><th>بانک</th><th>مجموع پرداخت</th><th>وضعیت</th><th></th></tr></thead><tbody>@foreach(var r in Model.Items){<tr><td><b>@r.FullName</b><div class="text-muted small">@r.Description</div></td><td>@r.ReferrerType</td><td>@r.Mobile</td><td>@r.BankName</td><td>@PersianDateHelper.ToPersianDigits(r.Payments.Where(x=>x.Status=="پرداخت شده").Sum(x=>x.Amount).ToString("N0")) ریال</td><td>@(r.IsActive ? "فعال" : "غیرفعال")</td><td class="action-cell"><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-main">پرونده معرف</a><a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-light">ویرایش</a></td></tr>}</tbody></table></div></div>
+
+@await Html.PartialAsync("_Paging", Model)

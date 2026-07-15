@@ -1,0 +1,19 @@
+@model ActionIconViewModel
+@{
+    var title = Model.Title ?? string.Empty;
+    var ariaLabel = !string.IsNullOrWhiteSpace(Model.AriaLabel) ? Model.AriaLabel : title;
+    var tooltip = !string.IsNullOrWhiteSpace(Model.DataTooltip) ? Model.DataTooltip : title;
+    var target = Model.OpenInNewTab ? "_blank" : "_self";
+    var rel = Model.OpenInNewTab ? "noopener noreferrer" : null;
+}
+
+<a href="@Model.Href"
+   class="@Model.CssClass"
+   title="@title"
+   aria-label="@ariaLabel"
+   data-tooltip="@tooltip"
+   data-bs-toggle="tooltip"
+   target="@target"
+   rel="@rel">
+    <i class="bi @Model.Icon"></i>
+</a>

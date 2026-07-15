@@ -1,0 +1,214 @@
+@model NikanCRM.ViewModels.HospitalDailyVisitEditViewModel
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<div class="card mb-3">
+    <div class="card-body">
+        <h5 class="mb-3">اطلاعات روزانه</h5>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">بیمارستان</label>
+                <select asp-for="HospitalOptionId" asp-items="ViewBag.Hospitals" class="form-select" id="HospitalOptionId" disabled="@(Model.Id.HasValue ? "disabled" : null)"></select>
+                @if (Model.Id.HasValue)
+                {
+                    <input type="hidden" asp-for="HospitalOptionId" />
+                }
+                <small class="text-muted" id="activeDepartmentCount">بخش‌های فعال: @Model.Departments.Count</small>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="VisitDate" class="form-label">تاریخ</label>
+                <input type="text" class="form-control persian-date-input" data-type="date" data-target="VisitDate" value="@Model.VisitDate.ToPersianDate()" placeholder="۱۴۰۵/۰۴/۲۱" autocomplete="off" />
+                <input asp-for="VisitDate" type="hidden" value="@Model.VisitDate.ToIsoDate()" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">پزشک ویزیت‌کننده</label>
+                <select asp-for="DoctorId" asp-items="ViewBag.Doctors" class="form-select">
+                    <option value="">انتخاب پزشک</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h5 class="mb-1">تعداد بیماران ویزیت‌شده در هر بخش</h5>
+                <small class="text-muted">فقط بخش‌های فعال، به ترتیب اولویت تعریف‌شده نمایش داده می‌شوند.</small>
+            </div>
+            <div class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle fs-6 px-3 py-2">
+                جمع کل این روز: <span id="grandTotal">0</span> نفر
+            </div>
+        </div>
+
+        <div id="departmentsLoading" class="text-center py-4 d-none">
+            <div class="spinner-border spinner-border-sm text-success" role="status"></div>
+            <span class="me-2 text-muted">در حال دریافت بخش‌های بیمارستان...</span>
+        </div>
+
+        <div class="row g-3" id="departmentsContainer">
+            @for (var i = 0; i < Model.Departments.Count; i++)
+            {
+                <div class="col-md-6 col-xl-4 department-item">
+                    <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+                        <input type="hidden" asp-for="Departments[i].HospitalDepartmentId" />
+                        <input type="hidden" asp-for="Departments[i].DepartmentTitle" />
+                        <label class="form-label fw-bold">@Model.Departments[i].DepartmentTitle</label>
+                        <div class="input-group">
+                            <input asp-for="Departments[i].VisitedPatientCount" class="form-control visit-count" min="0" type="number" inputmode="numeric" />
+                            <span class="input-group-text">نفر</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div id="noDepartmentsMessage" class="alert alert-warning mb-0 @(Model.Departments.Any() ? "d-none" : "")">
+            برای این بیمارستان بخش فعالی تعریف نشده است.
+        </div>
+        <div id="departmentsError" class="alert alert-danger mb-0 d-none">
+            دریافت بخش‌های بیمارستان انجام نشد. لطفاً دوباره تلاش کنید.
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3 border-success-subtle">
+    <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+            <div>
+                <h5 class="mb-1"><i class="bi bi-person-heart ms-1 text-success"></i> بیماران دارای پرستار خصوصی</h5>
+                <small class="text-muted">تعداد بیمارانی که در این بیمارستان پرستار خصوصی دارند.</small>
+            </div>
+            <div style="min-width:220px;max-width:320px;width:100%">
+                <label asp-for="PrivateNursePatientCount" class="form-label">تعداد بیماران</label>
+                <div class="input-group">
+                    <input asp-for="PrivateNursePatientCount" class="form-control" min="0" type="number" inputmode="numeric" />
+                    <span class="input-group-text">نفر</span>
+                </div>
+                <span asp-validation-for="PrivateNursePatientCount" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label">توضیحات روزانه (اختیاری)</label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    </div>
+</div>
+
+<div class="d-flex gap-2">
+    <button class="btn btn-success px-4">ذخیره آمار</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">انصراف</a>
+</div>
+
+<script>
+(function () {
+    const hospitalSelect = document.getElementById('HospitalOptionId');
+    const container = document.getElementById('departmentsContainer');
+    const loading = document.getElementById('departmentsLoading');
+    const emptyMessage = document.getElementById('noDepartmentsMessage');
+    const errorMessage = document.getElementById('departmentsError');
+    const countLabel = document.getElementById('activeDepartmentCount');
+    const endpoint = '@Url.Action("Departments", "HospitalVisitStatistics")';
+
+    function calculateTotal() {
+        let total = 0;
+        document.querySelectorAll('.visit-count').forEach(input => {
+            total += parseInt(input.value || '0', 10) || 0;
+        });
+        document.getElementById('grandTotal').textContent = total.toLocaleString('fa-IR');
+    }
+
+    function createHidden(name, value) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        return input;
+    }
+
+    function renderDepartments(departments) {
+        container.innerHTML = '';
+        departments.forEach((department, index) => {
+            const column = document.createElement('div');
+            column.className = 'col-md-6 col-xl-4 department-item';
+
+            const card = document.createElement('div');
+            card.className = 'border rounded-3 p-3 h-100 bg-light-subtle';
+            card.appendChild(createHidden(`Departments[${index}].HospitalDepartmentId`, department.id));
+            card.appendChild(createHidden(`Departments[${index}].DepartmentTitle`, department.title));
+
+            const label = document.createElement('label');
+            label.className = 'form-label fw-bold';
+            label.textContent = department.title;
+            card.appendChild(label);
+
+            const inputGroup = document.createElement('div');
+            inputGroup.className = 'input-group';
+
+            const countInput = document.createElement('input');
+            countInput.type = 'number';
+            countInput.min = '0';
+            countInput.inputMode = 'numeric';
+            countInput.value = '0';
+            countInput.name = `Departments[${index}].VisitedPatientCount`;
+            countInput.className = 'form-control visit-count';
+            inputGroup.appendChild(countInput);
+
+            const suffix = document.createElement('span');
+            suffix.className = 'input-group-text';
+            suffix.textContent = 'نفر';
+            inputGroup.appendChild(suffix);
+
+            card.appendChild(inputGroup);
+            column.appendChild(card);
+            container.appendChild(column);
+        });
+
+        countLabel.textContent = `بخش‌های فعال: ${departments.length.toLocaleString('fa-IR')}`;
+        emptyMessage.classList.toggle('d-none', departments.length > 0);
+        calculateTotal();
+    }
+
+    async function refreshDepartments() {
+        if (!hospitalSelect || !hospitalSelect.value) {
+            renderDepartments([]);
+            return;
+        }
+
+        loading.classList.remove('d-none');
+        errorMessage.classList.add('d-none');
+        emptyMessage.classList.add('d-none');
+        container.classList.add('d-none');
+
+        try {
+            const response = await fetch(`${endpoint}?hospitalId=${encodeURIComponent(hospitalSelect.value)}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const departments = await response.json();
+            renderDepartments(departments);
+        } catch (error) {
+            console.error('Department refresh failed:', error);
+            container.innerHTML = '';
+            countLabel.textContent = 'بخش‌های فعال: -';
+            errorMessage.classList.remove('d-none');
+            calculateTotal();
+        } finally {
+            loading.classList.add('d-none');
+            container.classList.remove('d-none');
+        }
+    }
+
+    document.addEventListener('input', event => {
+        if (event.target.classList.contains('visit-count')) calculateTotal();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        calculateTotal();
+        if (hospitalSelect && !hospitalSelect.disabled) {
+            hospitalSelect.addEventListener('change', refreshDepartments);
+        }
+    });
+})();
+</script>

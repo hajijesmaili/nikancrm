@@ -1,0 +1,80 @@
+@model PagedResult<SettingOption>
+@{
+    ViewData["Title"] = "مدیریت بیمارستان‌ها";
+}
+
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "مدیریت بیمارستان‌ها", Description = "بیمارستان‌های قابل انتخاب در ثبت بستری و داشبورد مدیریتی را از این بخش تعریف و مدیریت کنید.", Actions = new List<PageHeaderActionViewModel> { new PageHeaderActionViewModel { Text = "بازگشت به مقادیر پایه", ActionName = "Index", ControllerName = "SettingOptions", CssClass = "btn btn-back", Icon = "bi-arrow-right" }, new PageHeaderActionViewModel { Text = "افزودن بیمارستان", ActionName = "Create", CssClass = "btn btn-main", Icon = "bi-plus-lg" } } })
+
+<div class="panel mb-3">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-9">
+            <label class="form-label">جستجو</label>
+            <input name="q" value="@ViewBag.Search" class="form-control" placeholder="نام بیمارستان یا توضیحات" />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-main w-100"><i class="bi bi-search"></i> جستجو</button>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    @if (!Model.Items.Any())
+    {
+        @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel
+        {
+            Icon = "bi-hospital",
+            Title = "بیمارستانی ثبت نشده است",
+            Description = "برای شروع، بیمارستان‌های قابل انتخاب در پرونده و بستری را تعریف کنید.",
+            ActionText = "افزودن بیمارستان",
+            ActionUrl = Url.Action("Create", "Hospitals"),
+            ActionIcon = "bi-plus-lg"
+        })
+    }
+    else
+    {
+        <div class="table-responsive-mobile">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>نام بیمارستان</th>
+                        <th>ترتیب</th>
+                        <th>وضعیت</th>
+                        <th>بخش‌ها</th>
+                        <th>توضیحات</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td><b>@item.Title</b></td>
+                        <td>@item.SortOrder</td>
+                        <td>
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success">فعال</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary">غیرفعال</span>
+                            }
+                        </td>
+                        <td><a asp-action="Departments" asp-route-hospitalId="@item.Id" class="btn btn-sm btn-soft"><i class="bi bi-building-add"></i> مدیریت بخش‌ها</a></td>
+                        <td class="text-muted small">@item.Description</td>
+                        <td class="action-cell">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a>
+                            <form asp-action="Toggle" asp-route-id="@item.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">@(item.IsActive ? "غیرفعال" : "فعال")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@await Html.PartialAsync("_Paging", Model)

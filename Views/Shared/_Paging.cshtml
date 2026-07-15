@@ -1,0 +1,88 @@
+@model IPagedResult
+@{
+    var routeAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var routeController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var startPage = Math.Max(1, Model.Page - 2);
+    var endPage = Math.Min(Model.TotalPages, Model.Page + 2);
+
+    string BuildPageUrl(int page, int pageSize)
+    {
+        var routeValues = new Microsoft.AspNetCore.Routing.RouteValueDictionary();
+        foreach (var item in Context.Request.Query)
+        {
+            if (!string.Equals(item.Key, "page", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(item.Key, "pageSize", StringComparison.OrdinalIgnoreCase))
+            {
+                routeValues[item.Key] = item.Value.ToString();
+            }
+        }
+        routeValues["page"] = page;
+        routeValues["pageSize"] = pageSize;
+        return Url.Action(routeAction, routeController, routeValues) ?? "#";
+    }
+}
+
+@if (Model.TotalItems > 0)
+{
+    <div class="app-paging-panel">
+        <div class="app-paging-info">
+            <div class="app-paging-title">صفحه‌بندی</div>
+            <div class="text-muted small">
+                نمایش @PersianDateHelper.ToPersianDigits(Model.FirstItemNumber) تا @PersianDateHelper.ToPersianDigits(Model.LastItemNumber)
+                از @PersianDateHelper.ToPersianDigits(Model.TotalItems) مورد
+            </div>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="صفحه‌بندی">
+                <ul class="pagination app-pagination mb-0">
+                    <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")">
+                        <a class="page-link page-nav-link" href="@(Model.HasPreviousPage ? BuildPageUrl(Model.Page - 1, Model.PageSize) : "#")">قبلی</a>
+                    </li>
+
+                    @if (startPage > 1)
+                    {
+                        <li class="page-item"><a class="page-link" href="@BuildPageUrl(1, Model.PageSize)">۱</a></li>
+                        @if (startPage > 2)
+                        {
+                            <li class="page-item disabled"><span class="page-link page-dots">...</span></li>
+                        }
+                    }
+
+                    @for (var i = startPage; i <= endPage; i++)
+                    {
+                        <li class="page-item @(i == Model.Page ? "active" : "")">
+                            <a class="page-link" href="@BuildPageUrl(i, Model.PageSize)">@PersianDateHelper.ToPersianDigits(i)</a>
+                        </li>
+                    }
+
+                    @if (endPage < Model.TotalPages)
+                    {
+                        @if (endPage < Model.TotalPages - 1)
+                        {
+                            <li class="page-item disabled"><span class="page-link page-dots">...</span></li>
+                        }
+                        <li class="page-item"><a class="page-link" href="@BuildPageUrl(Model.TotalPages, Model.PageSize)">@PersianDateHelper.ToPersianDigits(Model.TotalPages)</a></li>
+                    }
+
+                    <li class="page-item @(Model.HasNextPage ? "" : "disabled")">
+                        <a class="page-link page-nav-link" href="@(Model.HasNextPage ? BuildPageUrl(Model.Page + 1, Model.PageSize) : "#")">بعدی</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+
+        <div class="app-page-size-box">
+            <span class="app-page-size-label">تعداد در صفحه</span>
+            <div class="app-page-size-buttons" role="group" aria-label="تعداد در صفحه">
+                @foreach (var size in PagingExtensions.AllowedPageSizes)
+                {
+                    <a href="@BuildPageUrl(1, size)" class="app-page-size-btn @(Model.PageSize == size ? "active" : "")">
+                        @PersianDateHelper.ToPersianDigits(size)
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+}

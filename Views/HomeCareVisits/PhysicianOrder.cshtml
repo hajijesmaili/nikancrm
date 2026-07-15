@@ -1,0 +1,43 @@
+@model HomeCareVisit
+@{
+    ViewData["Title"] = "ثبت دستور پزشک روی گزارش هوم‌کر";
+}
+
+<div class="page-header">
+    <div>
+        <h4><i class="bi bi-prescription2"></i> ثبت دستور پزشک</h4>
+        <p>@Model.HomeCarePlan?.Patient?.FullName - گزارش @Model.VisitDate.ToPersianDateTime()</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <h5 class="panel-title">گزارش پرستار</h5>
+            <p><b>فوریت:</b> <span class="badge @(Model.ReportPriority == "فوری" ? "bg-danger" : Model.ReportPriority == "مهم" ? "bg-warning text-dark" : "bg-success")">@Model.ReportPriority</span></p>
+            <p><b>شرکت:</b> @(Model.VisitCompanyName ?? Model.HomeCarePlan?.CompanyName ?? "-")</p>
+            <p><b>پرستار:</b> @(Model.VisitNurseName ?? Model.HomeCarePlan?.NurseName ?? "-")</p>
+            <p><b>علائم حیاتی:</b> فشار @(Model.SystolicBloodPressure.HasValue ? $"{Model.SystolicBloodPressure}/{Model.DiastolicBloodPressure}" : "-") | نبض @(Model.Pulse?.ToString() ?? "-") | O2 @(Model.OxygenSaturation.HasValue ? $"{Model.OxygenSaturation}%" : "-")</p>
+            <div class="homecare-report-box">@(string.IsNullOrWhiteSpace(Model.NurseReport) ? "گزارش متنی ثبت نشده است." : Model.NurseReport)</div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <form asp-action="PhysicianOrder" asp-route-id="@Model.Id" method="post" class="panel h-100">
+            @Html.AntiForgeryToken()
+            <h5 class="panel-title">دستور پزشک</h5>
+            <p class="text-muted">بعد از ثبت دستور، وضعیت گزارش «بررسی‌شده» می‌شود و شرکت هوم‌کر می‌تواند دستور را مشاهده کند اما امکان ویرایش ندارد.</p>
+            <label class="form-label">متن دستور پزشک</label>
+            <textarea name="physicianOrderText" class="form-control speech-text" rows="10" required>@Model.PhysicianOrderText</textarea>
+            <span asp-validation-for="PhysicianOrderText" class="text-danger"></span>
+            <div class="mt-3 d-flex gap-2 flex-wrap">
+                <button type="submit" class="btn btn-main">ثبت دستور و بررسی‌شده</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light">انصراف</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .homecare-report-box{border:1px solid #e5e7eb;border-radius:18px;background:#fff;padding:16px;white-space:pre-line;line-height:1.9}
+</style>

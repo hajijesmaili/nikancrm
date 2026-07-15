@@ -1,0 +1,30 @@
+@model PatientMedicalHistory
+@{
+    ViewData["Title"] = "شرح حال بیمار";
+}
+
+<div class="page-header">
+    <div>
+        <h4>شرح حال بیمار</h4>
+        <p>@ViewBag.PatientName</p>
+    </div>
+    <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn-back btn btn-light">بازگشت به پرونده</a>
+</div>
+
+<form asp-action="Edit" method="post" class="panel">
+    <input asp-for="Id" type="hidden" />
+    <input asp-for="PatientId" type="hidden" />
+    <div class="row g-3">
+        <div class="col-12"><label asp-for="ChiefComplaint" class="form-label"></label><textarea asp-for="ChiefComplaint" class="form-control" rows="2"></textarea></div>
+        <div class="col-12"><label asp-for="PresentIllness" class="form-label"></label><textarea asp-for="PresentIllness" class="form-control" rows="4"></textarea></div>
+        <div class="col-md-6"><label asp-for="PastMedicalHistory" class="form-label"></label><textarea asp-for="PastMedicalHistory" class="form-control" rows="3"></textarea></div>
+        <div class="col-md-6"><label asp-for="Medications" class="form-label"></label><textarea asp-for="Medications" class="form-control" rows="3"></textarea></div>
+        <div class="col-md-6"><label asp-for="Allergies" class="form-label"></label><textarea asp-for="Allergies" class="form-control" rows="3"></textarea></div>
+        <div class="col-md-6"><label asp-for="SurgicalHistory" class="form-label"></label><textarea asp-for="SurgicalHistory" class="form-control" rows="3"></textarea></div>
+        <div class="col-12"><label asp-for="DoctorNote" class="form-label"></label><textarea asp-for="DoctorNote" class="form-control" rows="4"></textarea></div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-main">ذخیره شرح حال</button>
+        <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-light">انصراف</a>
+    </div>
+</form>

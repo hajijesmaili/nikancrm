@@ -1,0 +1,6 @@
+@model PagedResult<InternalNotification>
+@{ ViewData["Title"] = "اعلان‌ها و هشدارها"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "اعلان‌ها و هشدارهای داخلی", Description = "فالواپ‌های امروز، مسیرهای عقب‌افتاده و موارد نیازمند اقدام", ActionText = "تولید هشدارهای امروز", ActionName = "Generate", ActionIcon = "bi-bell" })
+<div class="panel"><div class="notification-list">@if(!Model.Items.Any()){<div class="empty-state">اعلانی ثبت نشده است.</div>}@foreach(var n in Model.Items){<div class="notification-card @(n.IsRead ? "read" : "")"><div><strong>@n.Title</strong><p>@n.Message</p><small>@n.CreatedAt.ToPersianDateTime() | اولویت: @n.Priority | بیمار: @(n.Patient?.FullName ?? "عمومی")</small></div><a asp-action="MarkRead" asp-route-id="@n.Id" class="btn btn-sm btn-main">مشاهده</a></div>}</div></div>
+
+@await Html.PartialAsync("_Paging", Model)

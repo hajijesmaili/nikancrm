@@ -1,0 +1,57 @@
+@model PagedResult<PatientReferral>
+@{
+    ViewData["Title"] = ViewBag.FilterTitle ?? "مسیرهای درمان";
+    var currentFilter = ViewBag.Filter as string;
+    var patient = ViewBag.Patient as Patient;
+}
+<div class="page-header">
+    <div><h4>@ViewData["Title"]</h4><p>@(patient == null ? "مدیریت مسیر درمان، ارجاعات و اقدامات بیماران" : $"ارجاعات بیمار: {patient.FullName}")</p></div>
+    <a asp-action="Create" asp-route-patientId="@patient?.Id" class="btn btn-main">+ ثبت مسیر / ارجاع</a>
+</div>
+<div class="panel mb-3 d-flex gap-2 flex-wrap">
+    <a asp-action="Index" asp-route-filter="mine" class="btn btn-light @(currentFilter == "mine" ? "active" : "")">ارجاعات من</a>
+    <a asp-action="Index" asp-route-filter="today" class="btn btn-light @(currentFilter == "today" ? "active" : "")">امروز</a>
+    <a asp-action="Index" asp-route-filter="open" class="btn btn-light @(currentFilter == "open" ? "active" : "")">باز</a>
+    <a asp-action="Index" asp-route-filter="overdue" class="btn btn-light @(currentFilter == "overdue" ? "active" : "")">عقب‌افتاده</a>
+    <a asp-action="Index" asp-route-filter="all" class="btn btn-light @(currentFilter == "all" ? "active" : "")">همه</a>
+</div>
+<div class="panel desktop-table">
+    <div class="table-responsive-mobile">
+        <table class="table">
+            <thead><tr><th>بیمار</th><th>ارجاع</th><th>واحد مقصد</th><th>مسئول</th><th>اولویت</th><th>تاریخ</th><th>وضعیت</th><th></th></tr></thead>
+            <tbody>
+            @if(!Model.Items.Any()){<tr><td colspan="8" class="text-muted">مسیر درمان یا ارجاعی ثبت نشده است.</td></tr>}
+            @foreach(var item in Model.Items){
+                <tr>
+                    <td>@item.Patient?.FullName</td>
+                    <td><b>@item.ReferralType</b><div class="small text-muted">@item.Title</div>@if (item.IsRecurring) { <span class="badge bg-info-subtle text-dark">تکرارشونده</span> }</td>
+                    <td>@item.DestinationUnit</td>
+                    <td>@(item.AssignedToUser?.FullName ?? "بدون مسئول")</td>
+                    <td>@item.Priority</td>
+                    <td>@item.ReferralDate.ToPersianDateTime()</td>
+                    <td><span class="badge bg-light text-dark">@item.Status</span></td>
+                    <td class="action-cell list-action-cell">
+                        <div class="patient-icon-actions list-icon-actions" aria-label="عملیات ارجاع">
+                            <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" class="patient-action-icon primary" data-tooltip="پرونده بیمار" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+                            <a asp-action="Result" asp-route-id="@item.Id" class="patient-action-icon route" data-tooltip="ثبت نتیجه" title="ثبت نتیجه"><i class="bi bi-check2-circle"></i></a>
+                            <a asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@item.PatientId" asp-route-referralId="@item.Id" class="patient-action-icon follow" data-tooltip="ثبت فالواپ" title="ثبت فالواپ"><i class="bi bi-telephone-outbound"></i></a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="patient-action-icon success" data-tooltip="ویرایش ارجاع" title="ویرایش ارجاع"><i class="bi bi-pencil-square"></i></a>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="mobile-card-list">
+@foreach(var item in Model.Items){
+    <div class="mobile-card">
+        <strong>@item.Patient?.FullName</strong>
+        <p>@item.DisplayTitle @if (item.IsRecurring) { <span class="badge bg-info-subtle text-dark">تکرارشونده</span> }</p><p>مسئول: @(item.AssignedToUser?.FullName ?? "بدون مسئول")</p><p>@item.ReferralDate.ToPersianDateTime()</p>
+        <div class="d-flex justify-content-between gap-2 flex-wrap"><span class="badge bg-warning text-dark">@item.Status</span><div class="patient-icon-actions mobile-list-icon-actions" aria-label="عملیات ارجاع"><a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" class="patient-action-icon primary" data-tooltip="پرونده بیمار" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a><a asp-action="Result" asp-route-id="@item.Id" class="patient-action-icon route" data-tooltip="ثبت نتیجه" title="ثبت نتیجه"><i class="bi bi-check2-circle"></i></a><a asp-controller="FollowUps" asp-action="Create" asp-route-patientId="@item.PatientId" asp-route-referralId="@item.Id" class="patient-action-icon follow" data-tooltip="ثبت فالواپ" title="ثبت فالواپ"><i class="bi bi-telephone-outbound"></i></a><a asp-action="Edit" asp-route-id="@item.Id" class="patient-action-icon success" data-tooltip="ویرایش ارجاع" title="ویرایش ارجاع"><i class="bi bi-pencil-square"></i></a></div></div>
+    </div>
+}
+</div>
+
+@await Html.PartialAsync("_Paging", Model)

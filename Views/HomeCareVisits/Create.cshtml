@@ -1,0 +1,85 @@
+@model HomeCareVisit
+@{
+    ViewData["Title"] = "ثبت گزارش هوم‌کر";
+    var plan = ViewBag.Plan as HomeCarePlan;
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت گزارش هوم‌کر", Description = $"{plan?.Patient?.FullName} - {plan?.DisplayTitle}", BackUrl = Url.Action("Details", "HomeCarePlans", new { id = Model.HomeCarePlanId }), BackText = "بازگشت به جزئیات" })
+
+<div class="homecare-visit-page">
+    <div class="hcv-context-card">
+        <div class="hcv-context-main">
+            <span class="hcv-context-icon"><i class="bi bi-house-heart"></i></span>
+            <div>
+                <h4>ثبت گزارش مراجعه هوم‌کر</h4>
+                <p>اطلاعات مراجعه، علائم حیاتی و گزارش پرستار را در یک فرم ساده و یکپارچه ثبت کنید.</p>
+            </div>
+        </div>
+        <div class="hcv-context-meta">
+            <span><i class="bi bi-person"></i> @plan?.Patient?.FullName</span>
+            <span><i class="bi bi-building"></i> @plan?.CompanyName</span>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <div class="panel homecare-visit-panel">
+                <form asp-action="Create" method="post">
+                    <partial name="_Form" model="Model" />
+                    <div class="form-actions hcv-actions">
+                        <button type="submit" class="btn btn-main"><i class="bi bi-check2-circle"></i> ذخیره گزارش</button>
+                        <a asp-controller="HomeCarePlans" asp-action="Details" asp-route-id="@Model.HomeCarePlanId" class="btn-back btn btn-light">بازگشت</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="col-xl-5">
+            <div class="panel hcv-timeline-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="panel-title m-0"><i class="bi bi-clock-history"></i> سیر گزارشات قبلی</h5>
+                    <span class="badge bg-light text-dark">@(ViewBag.PreviousVisits is List<HomeCareVisit> pv ? pv.Count : 0) گزارش</span>
+                </div>
+                @{ var previousVisits = ViewBag.PreviousVisits as List<HomeCareVisit> ?? new List<HomeCareVisit>(); }
+                @if (!previousVisits.Any())
+                {
+                    <div class="text-muted small">هنوز گزارشی برای این هوم‌کر ثبت نشده است.</div>
+                }
+                else
+                {
+                    <div class="hcv-timeline">
+                        @foreach (var item in previousVisits)
+                        {
+                            <div class="hcv-timeline-item">
+                                <div class="hcv-timeline-dot"></div>
+                                <div class="hcv-timeline-content">
+                                    <div class="d-flex justify-content-between gap-2 flex-wrap">
+                                        <strong>@item.VisitDate.ToPersianDateTime()</strong>
+                                        <span class="badge bg-light text-dark">@item.Status</span>
+                                    </div>
+                                    <div class="small text-muted mt-1">@item.VisitType - @(item.CreatedByUser?.FullName ?? "-")</div>
+                                    @if (item.SystolicBloodPressure.HasValue || item.Pulse.HasValue || item.OxygenSaturation.HasValue)
+                                    {
+                                        <div class="small mt-2">
+                                            @if (item.SystolicBloodPressure.HasValue) { <span>فشار: @item.SystolicBloodPressure/@item.DiastolicBloodPressure</span> }
+                                            @if (item.Pulse.HasValue) { <span> | نبض: @item.Pulse</span> }
+                                            @if (item.OxygenSaturation.HasValue) { <span> | O2: @item.OxygenSaturation%</span> }
+                                        </div>
+                                    }
+                                    <p class="small mt-2 mb-0">@(string.IsNullOrWhiteSpace(item.NurseReport) ? item.Description : item.NurseReport)</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    .hcv-timeline-panel { position: sticky; top: 16px; }
+    .hcv-timeline { position: relative; padding-right: 20px; }
+    .hcv-timeline:before { content: ""; position: absolute; right: 6px; top: 4px; bottom: 4px; width: 2px; background: rgba(0,133,111,.16); }
+    .hcv-timeline-item { position: relative; margin-bottom: 16px; }
+    .hcv-timeline-dot { position: absolute; right: -19px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: #00856f; box-shadow: 0 0 0 4px rgba(0,133,111,.10); }
+    .hcv-timeline-content { border: 1px solid rgba(0,128,111,.12); border-radius: 18px; padding: 14px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.04); }
+</style>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

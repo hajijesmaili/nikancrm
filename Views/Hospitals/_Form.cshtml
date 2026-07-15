@@ -1,0 +1,31 @@
+@model SettingOption
+<div class="record-form-modern">
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="GroupKey" value="Hospitals" />
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Title" class="form-label">نام بیمارستان</label>
+        <input asp-for="Title" class="form-control" placeholder="مثلاً بیمارستان عرفان نیایش" />
+        <span asp-validation-for="Title" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Value" class="form-label">مقدار قابل ذخیره</label>
+        <input asp-for="Value" class="form-control" placeholder="اگر خالی باشد، نام بیمارستان استفاده می‌شود" />
+        <span asp-validation-for="Value" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="SortOrder" class="form-label">ترتیب نمایش</label>
+        <input asp-for="SortOrder" class="form-control" />
+    </div>
+    <div class="col-md-4 d-flex align-items-end">
+        <div class="form-check mb-2">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">فعال باشد</label>
+        </div>
+    </div>
+    <div class="col-12">
+        <label asp-for="Description" class="form-label">توضیحات</label>
+        <textarea asp-for="Description" class="form-control" rows="3" placeholder="مثلاً آدرس، بخش‌های فعال یا توضیح داخلی"></textarea>
+    </div>
+</div>
+</div>

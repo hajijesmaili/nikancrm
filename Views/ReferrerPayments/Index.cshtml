@@ -1,0 +1,54 @@
+@model PagedResult<ReferrerPayment>
+@{ ViewData["Title"] = "پرداختی‌های معرف"; }
+
+<div class="page-header">
+    <div>
+        <h4>پرداختی‌های معرف‌ها</h4>
+        <p>کنترل پرداخت‌های در انتظار، پرداخت‌شده، تاریخ واریز و کد رهگیری‌ها</p>
+    </div>
+    <a asp-action="Create" class="btn btn-main">+ پرداخت جدید</a>
+</div>
+
+<div class="panel">
+    <div class="table-responsive-mobile">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>معرف</th>
+                    <th>بیمار</th>
+                    <th>بستری مرتبط</th>
+                    <th>علت</th>
+                    <th>مبلغ</th>
+                    <th>تاریخ واریز</th>
+                    <th>بانک</th>
+                    <th>کد رهگیری</th>
+                    <th>وضعیت</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="10" class="text-muted">پرداختی ثبت نشده است.</td></tr>
+            }
+            @foreach (var p in Model.Items)
+            {
+                <tr>
+                    <td>@p.Referrer?.FullName</td>
+                    <td>@p.Patient?.FullName</td>
+                    <td>@(p.PatientHospitalization != null ? (p.PatientHospitalization.HospitalName + " - " + p.PatientHospitalization.AdmissionDate.ToPersianDate()) : "-")</td>
+                    <td>@p.PaymentReason</td>
+                    <td>@PersianDateHelper.ToPersianDigits(p.Amount.ToString("N0")) ریال</td>
+                    <td>@p.PaymentDate.ToPersianDate()</td>
+                    <td>@p.BankName</td>
+                    <td>@p.TrackingCode</td>
+                    <td>@p.Status</td>
+                    <td><a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-main">ویرایش</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@await Html.PartialAsync("_Paging", Model)

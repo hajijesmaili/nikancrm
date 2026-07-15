@@ -1,0 +1,6 @@
+@model PagedResult<Doctor>
+@{ ViewData["Title"] = "پزشکان"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "پزشکان", Description = "مدیریت پزشکان و تخصص‌ها", ActionText = "پزشک جدید", ActionName = "Create", ActionIcon = "bi-plus-lg" })
+<div class="panel"><div class="table-responsive-mobile"><table class="table"><thead><tr><th>نام</th><th>تخصص</th><th>موبایل</th><th>وضعیت</th><th></th></tr></thead><tbody>@foreach(var item in Model.Items){<tr><td>@item.FullName</td><td>@item.Specialty</td><td>@item.Mobile</td><td>@(item.IsActive ? "فعال" : "غیرفعال")</td><td><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a></td></tr>}</tbody></table></div></div>
+
+@await Html.PartialAsync("_Paging", Model)

@@ -1,0 +1,34 @@
+@model Patient
+@{ ViewData["Title"] = "ثبت بیمار"; }
+<div class="panel form-panel"><h4>ثبت بیمار جدید</h4>
+@if (ViewBag.DuplicatePatient != null)
+{
+    var duplicate = (Patient)ViewBag.DuplicatePatient;
+    <div class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <strong>بیمار تکراری شناسایی شد.</strong>
+            <span>بیمار @duplicate.FullName قبلاً با کد ملی/موبایل مشابه ثبت شده است.</span>
+        </div>
+        <a asp-action="Details" asp-route-id="@duplicate.Id" class="btn btn-sm btn-main">مشاهده پرونده قبلی</a>
+    </div>
+}
+@if (ViewBag.SimilarPatient != null)
+{
+    var similar = (Patient)ViewBag.SimilarPatient;
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <strong>بیمار مشابه پیدا شد.</strong>
+            <span>@similar.FullName با نام و نام خانوادگی مشابه در سیستم وجود دارد.</span>
+            @if (!string.IsNullOrWhiteSpace(similar.Mobile))
+            {
+                <small class="d-block mt-1">موبایل: @similar.Mobile</small>
+            }
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="Details" asp-route-id="@similar.Id" class="btn btn-sm btn-main">مشاهده پرونده</a>
+            <button type="submit" form="patientForm" name="ignoreNameSimilarity" value="true" class="btn btn-sm btn-warning">ثبت بیمار جدید با وجود شباهت</button>
+        </div>
+    </div>
+}
+<form id="patientForm" asp-action="Create" method="post"><input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" /><partial name="_Form" model="Model" /><div class="form-actions"><button class="btn btn-main">ذخیره</button><a href="@(ViewBag.ReturnUrl ?? Url.Action("Index", "Patients"))" class="btn-back btn btn-light">بازگشت</a></div></form></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

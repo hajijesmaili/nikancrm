@@ -1,0 +1,26 @@
+@model HomeCarePlan
+@{
+    ViewData["Title"] = "حذف هوم‌کر";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "حذف هوم‌کر", Description = "حذف هوم‌کر همراه با همه گزارش‌های روزانه آن انجام می‌شود.", BackUrl = Url.Action("Details", "HomeCarePlans", new { id = Model.Id }), BackText = "بازگشت به جزئیات" })
+
+<div class="panel border-danger-subtle">
+    <div class="alert alert-warning mb-4">
+        <strong>توجه:</strong> با حذف این هوم‌کر، همه گزارش‌های مراجعه/روزانه مرتبط نیز حذف می‌شوند.
+    </div>
+    <dl class="row">
+        <dt class="col-md-3">بیمار</dt>
+        <dd class="col-md-9">@Model.Patient?.FullName</dd>
+        <dt class="col-md-3">شرکت ارائه‌دهنده</dt>
+        <dd class="col-md-9">@Model.CompanyName</dd>
+        <dt class="col-md-3">تاریخ شروع</dt>
+        <dd class="col-md-9">@Model.StartDate.ToPersianDateTime()</dd>
+        <dt class="col-md-3">تعداد گزارش‌ها</dt>
+        <dd class="col-md-9">@Model.Visits.Count</dd>
+    </dl>
+    <form asp-action="Delete" method="post" class="d-flex gap-2 flex-wrap mt-4">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">حذف قطعی هوم‌کر</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light">انصراف</a>
+    </form>
+</div>

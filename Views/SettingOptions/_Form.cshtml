@@ -1,0 +1,70 @@
+@model SettingOption
+<div class="record-form-modern">
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="GroupKey" class="form-label"></label>
+        <select asp-for="GroupKey" asp-items="ViewBag.Groups" class="form-select searchable-select"></select>
+    </div>
+    <div class="col-md-6"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="Value" class="form-label"></label><input asp-for="Value" class="form-control" placeholder="اگر خالی باشد، عنوان استفاده می‌شود" /></div>
+    <div class="col-md-3"><label asp-for="SortOrder" class="form-label"></label><input asp-for="SortOrder" class="form-control" /></div>
+    <div class="col-md-3"><div class="form-check mt-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+    <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3"></textarea></div>
+
+    <div class="col-12" id="followUpStatusBehaviorBox">
+        <div class="followup-status-behavior-card">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <div>
+                    <strong>رفتار این وضعیت در ماژول فالواپ</strong>
+                    <div class="text-muted small">این گزینه‌ها فقط برای گروه «وضعیت فالواپ» استفاده می‌شوند.</div>
+                </div>
+                <span class="badge bg-light text-success border">Data Driven</span>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-3 col-sm-6">
+                    <label class="behavior-check">
+                        <input asp-for="IsFollowUpClosed" />
+                        <span>مختومه‌کننده فالواپ</span>
+                    </label>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <label class="behavior-check">
+                        <input asp-for="RequiresRetryDate" />
+                        <span>نیازمند تاریخ تماس مجدد</span>
+                    </label>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <label class="behavior-check">
+                        <input asp-for="CreatesNextFollowUp" />
+                        <span>ساخت فالواپ بعدی</span>
+                    </label>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <label class="behavior-check">
+                        <input asp-for="ShowInOverdue" />
+                        <span>نمایش در عقب‌افتاده‌ها</span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-text mt-2">
+                مثال: «انجام شد» معمولاً مختومه‌کننده و سازنده فالواپ بعدی است؛ «پاسخ نداد - نیاز به تماس مجدد» نیازمند تاریخ تماس مجدد است و در عقب‌افتاده‌ها نمایش داده نمی‌شود.
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<script>
+(function(){
+    function toggleFollowUpBehavior(){
+        var group = document.querySelector('[name="GroupKey"]');
+        var box = document.getElementById('followUpStatusBehaviorBox');
+        if(!group || !box) return;
+        box.classList.toggle('d-none', group.value !== 'FollowUpStatuses');
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+        toggleFollowUpBehavior();
+        var group = document.querySelector('[name="GroupKey"]');
+        if(group) group.addEventListener('change', toggleFollowUpBehavior);
+    });
+})();
+</script>

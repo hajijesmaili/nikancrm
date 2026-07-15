@@ -1,0 +1,185 @@
+@model HomeCareVisit
+@{
+    var plan = ViewBag.Plan as HomeCarePlan;
+}
+
+<div class="homecare-visit-form record-form-modern">
+    <input type="hidden" asp-for="HomeCarePlanId" />
+
+    <section class="hcv-section hcv-summary">
+        <div class="hcv-section-title">
+            <span class="hcv-icon"><i class="bi bi-house-heart"></i></span>
+            <div>
+                <h3>اطلاعات مراجعه</h3>
+                <p>زمان مراجعه، نوع ثبت و وضعیت گزارش هوم‌کر را وارد کنید.</p>
+            </div>
+        </div>
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4 col-md-6">
+                <label asp-for="VisitDate" class="form-label">تاریخ مراجعه / تماس</label>
+                <div class="input-with-soft-icon">
+                    <i class="bi bi-calendar3"></i>
+                    <input type="text" class="form-control persian-date-input" data-type="date" data-target="VisitDate" value="@Model.VisitDate.ToPersianDate()" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" />
+                    <input asp-for="VisitDate" type="hidden" value="@Model.VisitDate.ToIsoDate()" />
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label">ساعت مراجعه</label>
+                <div class="input-with-soft-icon">
+                    <i class="bi bi-clock"></i>
+                    <input name="VisitTime" type="time" class="form-control" value="@Model.VisitDate.ToString("HH:mm")" />
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <label asp-for="VisitType" class="form-label">نوع ثبت</label>
+                <select asp-for="VisitType" asp-items="ViewBag.VisitTypes" class="form-select"></select>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <label asp-for="Status" class="form-label">وضعیت</label>
+                <select asp-for="Status" asp-items="ViewBag.Statuses" class="form-select"></select>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <label asp-for="ReportPriority" class="form-label">فوریت گزارش</label>
+                <select asp-for="ReportPriority" asp-items="ViewBag.ReportPriorities" class="form-select"></select>
+            </div>
+        </div>
+
+        <div class="hcv-assignment-block">
+            <div class="hcv-assignment-heading">
+                <span class="hcv-assignment-heading-icon"><i class="bi bi-person-badge"></i></span>
+                <div>
+                    <h4>تخصیص ارائه خدمت</h4>
+                    <p>شرکت هوم‌کر و پرستار انجام‌دهنده این مراجعه را بررسی کنید.</p>
+                </div>
+            </div>
+
+            <div class="hcv-assignment-grid">
+                <div class="hcv-company-card">
+                    <div class="hcv-assignment-label">
+                        <span class="hcv-assignment-icon"><i class="bi bi-building"></i></span>
+                        <div>
+                            <small>شرکت ارائه‌دهنده</small>
+                            <strong>@(!string.IsNullOrWhiteSpace(Model.VisitCompanyName) ? Model.VisitCompanyName : (plan?.CompanyName ?? "ثبت نشده"))</strong>
+                        </div>
+                    </div>
+                    <input asp-for="VisitCompanyName" type="hidden" />
+                    <span class="hcv-readonly-badge"><i class="bi bi-lock"></i> برگرفته از پرونده هوم‌کر</span>
+                </div>
+
+                <div class="hcv-nurse-card">
+                    <div class="hcv-assignment-label">
+                        <span class="hcv-assignment-icon"><i class="bi bi-person-heart"></i></span>
+                        <div>
+                            <small>پرستار این مراجعه</small>
+                            <strong>انتخاب از پرستاران فعال شرکت</strong>
+                        </div>
+                    </div>
+
+                    @if ((bool?)ViewBag.LockNurseSelection == true)
+                    {
+                        <input type="hidden" asp-for="NurseUserId" />
+                        <select class="form-select hcv-nurse-select" asp-items="ViewBag.HomeCareNurses" disabled>
+                            <option value="">انتخاب پرستار</option>
+                        </select>
+                        <div class="form-text"><i class="bi bi-shield-check"></i> نام کاربر پرستار به‌صورت خودکار ثبت می‌شود.</div>
+                    }
+                    else
+                    {
+                        <select asp-for="NurseUserId" asp-items="ViewBag.HomeCareNurses" class="form-select hcv-nurse-select">
+                            <option value="">انتخاب پرستار</option>
+                        </select>
+                        <div class="form-text"><i class="bi bi-info-circle"></i> فقط پرستاران فعال همین شرکت نمایش داده می‌شوند.</div>
+                    }
+                    <span asp-validation-for="NurseUserId" class="text-danger"></span>
+
+                    @if ((bool?)ViewBag.HasHomeCareNurses == false)
+                    {
+                        <div class="hcv-nurse-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <span>برای این شرکت پرستار فعال تعریف نشده است. ابتدا از بخش مدیریت پرستاران، پرستار شرکت را ایجاد یا فعال کنید.</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="hcv-section">
+        <div class="hcv-section-title">
+            <span class="hcv-icon"><i class="bi bi-activity"></i></span>
+            <div>
+                <h3>علائم حیاتی</h3>
+                <p>در صورت وجود، مقادیر ثبت‌شده توسط پرستار یا شرکت هوم‌کر را وارد کنید.</p>
+            </div>
+        </div>
+        <div class="hcv-vitals-grid">
+            <div class="hcv-vital-field">
+                <label asp-for="SystolicBloodPressure">فشار خون سیستول</label>
+                <input asp-for="SystolicBloodPressure" class="form-control" placeholder="مثلاً ۱۲۰" />
+            </div>
+            <div class="hcv-vital-field">
+                <label asp-for="DiastolicBloodPressure">فشار خون دیاستول</label>
+                <input asp-for="DiastolicBloodPressure" class="form-control" placeholder="مثلاً ۸۰" />
+            </div>
+            <div class="hcv-vital-field">
+                <label asp-for="Pulse">نبض</label>
+                <input asp-for="Pulse" class="form-control" placeholder="مثلاً ۷۵" />
+            </div>
+            <div class="hcv-vital-field">
+                <label asp-for="Temperature">تب / دما</label>
+                <input asp-for="Temperature" class="form-control" placeholder="مثلاً ۳۷.۲" />
+            </div>
+            <div class="hcv-vital-field">
+                <label asp-for="OxygenSaturation">اکسیژن خون</label>
+                <input asp-for="OxygenSaturation" class="form-control" placeholder="مثلاً ۹۶" />
+            </div>
+            <div class="hcv-vital-field">
+                <label asp-for="BloodSugar">قند خون</label>
+                <input asp-for="BloodSugar" class="form-control" placeholder="مثلاً ۱۱۰" />
+            </div>
+            <div class="hcv-vital-field">
+                <label asp-for="PainLevel">سطح درد</label>
+                <input asp-for="PainLevel" class="form-control" min="0" max="10" placeholder="۰ تا ۱۰" />
+            </div>
+            <div class="hcv-vital-field">
+                <label asp-for="ConsciousnessLevel">سطح هوشیاری</label>
+                <select asp-for="ConsciousnessLevel" asp-items="ViewBag.ConsciousnessLevels" class="form-select">
+                    <option value="">انتخاب</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <section class="hcv-section">
+        <div class="hcv-section-title">
+            <span class="hcv-icon"><i class="bi bi-clipboard2-pulse"></i></span>
+            <div>
+                <h3>ارزیابی و توضیحات</h3>
+                <p>گزارش بالینی، وضعیت زخم و نکات مهم پیگیری را ثبت کنید.</p>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <label asp-for="WoundStatus" class="form-label">وضعیت زخم</label>
+                <textarea asp-for="WoundStatus" class="form-control speech-text" rows="4" placeholder="در صورت وجود زخم، وضعیت و تغییرات آن را ثبت کنید."></textarea>
+            </div>
+            <div class="col-lg-6">
+                <label asp-for="Description" class="form-label">توضیحات</label>
+                <textarea asp-for="Description" class="form-control speech-text" rows="4" placeholder="توضیحات تکمیلی درباره وضعیت بیمار یا نکات پیگیری"></textarea>
+            </div>
+            <div class="col-12">
+                <label asp-for="NurseReport" class="form-label">گزارش پرستار</label>
+                <textarea asp-for="NurseReport" class="form-control speech-text hcv-large-note" rows="5" placeholder="گزارش کامل مراجعه یا تماس هوم‌کر را وارد کنید."></textarea>
+            </div>
+            <div class="col-12">
+                <label class="hcv-review-check">
+                    <input asp-for="NeedDoctorReview" class="form-check-input" />
+                    <span>
+                        <strong>نیازمند بررسی پزشک</strong>
+                        <small>این گزینه به‌صورت پیش‌فرض فعال است تا گزارش از دید پزشک خارج نشود. اگر گزارش فقط روتین است و بررسی پزشک لازم ندارد، پرستار می‌تواند تیک را بردارد.</small>
+                    </span>
+                </label>
+            </div>
+        </div>
+    </section>
+</div>

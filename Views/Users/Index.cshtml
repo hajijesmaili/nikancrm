@@ -1,0 +1,77 @@
+@model PagedResult<AppUser>
+@{
+    ViewData["Title"] = "کاربران";
+}
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "مدیریت کاربران", Description = "تعریف کاربران سامانه و تعیین نقش عملیاتی، از جمله پرستار هوم‌کر", ActionText = "کاربر جدید", ActionName = "Create", ActionIcon = "bi-person-plus" })
+<div class="d-flex justify-content-end mb-3">
+    <a asp-action="CreateHomeCareNurse" class="btn btn-soft-success"><i class="bi bi-person-heart"></i> ایجاد پرستار هوم‌کر</a>
+</div>
+
+<div class="panel mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label">جستجو</label>
+            <input name="search" value="@ViewBag.Search" class="form-control" placeholder="نام، نام کاربری یا موبایل" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">نقش</label>
+            <select name="role" class="form-select searchable-select" asp-items="ViewBag.Roles">
+                <option value="">همه نقش‌ها</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-grid">
+            <button class="btn btn-soft-primary" type="submit"><i class="bi bi-search"></i> جستجو</button>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <div class="table-responsive-mobile">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>نام</th>
+                <th>نام کاربری</th>
+                <th>موبایل</th>
+                <th>نقش</th>
+                <th>حوزه خدمت</th>
+                <th>شرکت هوم‌کر</th>
+                <th>بیمارستان</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="9" class="text-muted">کاربری ثبت نشده است.</td></tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.FullName</td>
+                    <td>@item.Username</td>
+                    <td dir="ltr">@item.Mobile</td>
+                    <td><span class="badge bg-primary">@item.RoleDisplay</span></td>
+                    <td><span class="small text-muted">@item.ServiceDomainsDisplay</span></td>
+                    <td><span class="small text-muted">@item.HomeCareCompanyDisplay</span></td>
+                    <td><span class="small text-muted">@item.HospitalScopeDisplay</span></td>
+                    <td>@(item.IsActive ? "فعال" : "غیرفعال")</td>
+                    <td class="text-nowrap user-actions-cell">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> ویرایش</a>
+                        @if (item.IsActive)
+                        {
+                            <form asp-action="Impersonate" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('با پنل کاربری @item.FullName وارد می‌شوید. ادامه می‌دهید؟');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-box-arrow-in-left"></i> ورود به پنل</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@await Html.PartialAsync("_Paging", Model)

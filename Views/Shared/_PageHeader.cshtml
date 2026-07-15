@@ -1,0 +1,107 @@
+@model PageHeaderViewModel
+
+<div class="@Model.CssClass">
+    <div>
+        <h4>@Model.Title</h4>
+        @{ var headerDescription = !string.IsNullOrWhiteSpace(Model.Description) ? Model.Description : Model.Subtitle; }
+        @if (!string.IsNullOrWhiteSpace(headerDescription))
+        {
+            <p>@headerDescription</p>
+        }
+    </div>
+
+    @{ var hasBack = !string.IsNullOrWhiteSpace(Model.BackAction) || !string.IsNullOrWhiteSpace(Model.BackUrl); }
+    @if (Model.Actions.Any() || hasBack || (!string.IsNullOrWhiteSpace(Model.ActionText) && (!string.IsNullOrWhiteSpace(Model.ActionName) || !string.IsNullOrWhiteSpace(Model.ActionUrl))))
+    {
+        <div class="page-header-actions">
+            @if (hasBack)
+            {
+                if (!string.IsNullOrWhiteSpace(Model.BackUrl))
+                {
+                    <a href="@Model.BackUrl" class="btn btn-back"><i class="bi bi-arrow-right"></i> @Model.BackText</a>
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.BackController))
+                {
+                    <a asp-controller="@Model.BackController" asp-action="@Model.BackAction" class="btn btn-back"><i class="bi bi-arrow-right"></i> @Model.BackText</a>
+                }
+                else
+                {
+                    <a asp-action="@Model.BackAction" class="btn btn-back"><i class="bi bi-arrow-right"></i> @Model.BackText</a>
+                }
+            }
+
+            @if (Model.Actions.Any())
+            {
+                foreach (var action in Model.Actions)
+                {
+                    if (!string.IsNullOrWhiteSpace(action.Url))
+                    {
+                        <a href="@action.Url" class="@action.CssClass">
+                            @if (!string.IsNullOrWhiteSpace(action.Icon))
+                            {
+                                <i class="bi @action.Icon"></i>
+                            }
+                            @action.Text
+                        </a>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(action.ActionName))
+                    {
+                        if (!string.IsNullOrWhiteSpace(action.ControllerName))
+                        {
+                            <a asp-controller="@action.ControllerName" asp-action="@action.ActionName" class="@action.CssClass">
+                                @if (!string.IsNullOrWhiteSpace(action.Icon))
+                                {
+                                    <i class="bi @action.Icon"></i>
+                                }
+                                @action.Text
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-action="@action.ActionName" class="@action.CssClass">
+                                @if (!string.IsNullOrWhiteSpace(action.Icon))
+                                {
+                                    <i class="bi @action.Icon"></i>
+                                }
+                                @action.Text
+                            </a>
+                        }
+                    }
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.ActionText) && (!string.IsNullOrWhiteSpace(Model.ActionName) || !string.IsNullOrWhiteSpace(Model.ActionUrl)))
+            {
+                if (!string.IsNullOrWhiteSpace(Model.ActionUrl))
+                {
+                    <a href="@Model.ActionUrl" class="@Model.ActionCssClass">
+                        @if (!string.IsNullOrWhiteSpace(Model.ActionIcon))
+                        {
+                            <i class="bi @Model.ActionIcon"></i>
+                        }
+                        @Model.ActionText
+                    </a>
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.ControllerName))
+                {
+                    <a asp-controller="@Model.ControllerName" asp-action="@Model.ActionName" class="@Model.ActionCssClass">
+                        @if (!string.IsNullOrWhiteSpace(Model.ActionIcon))
+                        {
+                            <i class="bi @Model.ActionIcon"></i>
+                        }
+                        @Model.ActionText
+                    </a>
+                }
+                else
+                {
+                    <a asp-action="@Model.ActionName" class="@Model.ActionCssClass">
+                        @if (!string.IsNullOrWhiteSpace(Model.ActionIcon))
+                        {
+                            <i class="bi @Model.ActionIcon"></i>
+                        }
+                        @Model.ActionText
+                    </a>
+                }
+            }
+        </div>
+    }
+</div>

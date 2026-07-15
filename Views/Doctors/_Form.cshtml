@@ -1,0 +1,9 @@
+@model Doctor
+<div class="record-form-modern">
+<div class="row g-3">
+ <div class="col-md-6"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+ <div class="col-md-6"><label asp-for="Specialty" class="form-label"></label><input asp-for="Specialty" class="form-control" /></div>
+ <div class="col-md-6"><label asp-for="Mobile" class="form-label"></label><input asp-for="Mobile" class="form-control" /></div>
+ <div class="col-md-6 d-flex align-items-end"><div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+</div>
+</div>

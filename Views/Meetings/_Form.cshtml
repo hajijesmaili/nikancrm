@@ -1,0 +1,30 @@
+@model NikanCRM.ViewModels.MeetingEditViewModel
+@using NikanCRM.Helpers
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<div class="meeting-form-card">
+  <div class="section-title"><i class="bi bi-calendar-event"></i><div><strong>اطلاعات جلسه</strong><small>زمان، محل و جزئیات جلسه را وارد کنید.</small></div></div>
+  <div class="row g-3">
+    <div class="col-12"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" placeholder="مثلاً جلسه بررسی عملکرد بیمارستان‌ها"/><span asp-validation-for="Title" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="StartAt" class="form-label"></label><input type="hidden" asp-for="StartAt"/><input type="text" class="form-control persian-date-input" data-type="datetime" data-target="StartAt" value="@Model.StartAt.ToPersianDateTime()" placeholder="۱۴۰۵/۰۴/۲۴ ۱۰:۰۰" autocomplete="off"/><span asp-validation-for="StartAt" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="EndAt" class="form-label"></label><input type="hidden" asp-for="EndAt"/><input type="text" class="form-control persian-date-input" data-type="datetime" data-target="EndAt" value="@(Model.EndAt.HasValue ? Model.EndAt.Value.ToPersianDateTime() : string.Empty)" placeholder="اختیاری؛ مثال ۱۴۰۵/۰۴/۲۴ ۱۱:۰۰" autocomplete="off"/><div class="form-text">در صورت نامشخص‌بودن پایان جلسه، این فیلد را خالی بگذارید.</div><span asp-validation-for="EndAt" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="MeetingType" class="form-label"></label><select asp-for="MeetingType" class="form-select"><option>حضوری</option><option>آنلاین</option><option>تلفنی</option></select></div>
+    <div class="col-md-4"><label asp-for="Priority" class="form-label"></label><select asp-for="Priority" class="form-select"><option>عادی</option><option>مهم</option><option>فوری</option></select></div>
+    <div class="col-md-4"><label asp-for="Location" class="form-label"></label><input asp-for="Location" class="form-control" placeholder="دفتر مرکزی"/></div>
+    <div class="col-12"><label asp-for="OnlineLink" class="form-label"></label><input asp-for="OnlineLink" class="form-control" dir="ltr" placeholder="https://..."/></div>
+    <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3" placeholder="دستور جلسه و توضیحات تکمیلی"></textarea></div>
+  </div>
+</div>
+<div class="meeting-form-card">
+  <div class="section-title"><i class="bi bi-people"></i><div><strong>شرکت‌کنندگان</strong><small>کاربران CRM را انتخاب کنید. پیامک فقط برای کاربران دارای شماره موبایل ارسال می‌شود.</small></div></div>
+  <div class="participant-grid">@foreach(var u in Model.AvailableUsers){var selected=Model.ParticipantUserIds.Contains(u.Id);<label class="participant-item"><input type="checkbox" name="ParticipantUserIds" value="@u.Id" checked="@selected"/><span><strong>@u.FullName</strong><small>@u.RoleDisplay · @(string.IsNullOrWhiteSpace(u.Mobile)?"بدون موبایل":u.Mobile)</small></span></label>}</div>
+  <span asp-validation-for="ParticipantUserIds" class="text-danger"></span>
+</div>
+<div class="meeting-form-card">
+  <div class="section-title"><i class="bi bi-bell"></i><div><strong>یادآوری‌ها</strong><small>برای هر زمان، کانال اعلان داخل سامانه و پیامک را مستقل انتخاب کنید.</small></div></div>
+  <div class="reminder-row"><div><strong>یک روز قبل</strong><small>در همان ساعت روز قبل</small></div><label><input asp-for="DayBeforeInApp"/> اعلان داخل سامانه</label><label><input asp-for="DayBeforeSms"/> پیامک</label></div>
+  <div class="reminder-row"><div><strong>یک ساعت قبل</strong><small>۶۰ دقیقه پیش از شروع</small></div><label><input asp-for="HourBeforeInApp"/> اعلان داخل سامانه</label><label><input asp-for="HourBeforeSms"/> پیامک</label></div>
+</div>
+<div class="d-flex gap-2 justify-content-end"><a asp-action="Index" class="btn btn-outline-secondary">انصراف</a><button class="btn btn-success px-4" type="submit"><i class="bi bi-check2-circle"></i> ذخیره جلسه</button></div>
+<style>
+.meeting-form-card{background:#fff;border:1px solid #dbe9e4;border-radius:22px;padding:20px;margin-bottom:16px}.section-title{display:flex;gap:12px;align-items:center;border-bottom:1px solid #e8f0ed;padding-bottom:12px;margin-bottom:16px;color:#08745f}.section-title i{font-size:1.4rem}.section-title small,.participant-item small,.reminder-row small{display:block;color:#74827d}.participant-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.participant-item{display:flex;gap:10px;border:1px solid #dfe9e5;border-radius:15px;padding:12px;cursor:pointer}.participant-item:has(input:checked){background:#effaf5;border-color:#62bd95}.reminder-row{display:grid;grid-template-columns:1fr auto auto;gap:20px;align-items:center;padding:14px;border:1px solid #e2ebe8;border-radius:15px;margin-bottom:10px}@@media(max-width:768px){.participant-grid{grid-template-columns:1fr}.reminder-row{grid-template-columns:1fr;gap:8px}}
+</style>

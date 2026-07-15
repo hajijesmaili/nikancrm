@@ -1,0 +1,137 @@
+@model Patient
+@{
+    var focusDescription = string.Equals(Context.Request.Query["focus"], "description", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="patient-form-modern">
+    <section class="patient-form-section">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon"><i class="bi bi-person-vcard"></i></span>
+            <div>
+                <strong>اطلاعات هویتی بیمار</strong>
+                <small>نام، کد ملی، موبایل و نوع بیمار را وارد کن.</small>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="FirstName" class="form-label"></label>
+                <input asp-for="FirstName" class="form-control" />
+                <span asp-validation-for="FirstName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="LastName" class="form-label"></label>
+                <input asp-for="LastName" class="form-control" />
+                <span asp-validation-for="LastName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Mobile" class="form-label"></label>
+                <div class="input-with-soft-icon">
+                    <i class="bi bi-phone"></i>
+                    <input asp-for="Mobile" class="form-control" placeholder="اختیاری" />
+                </div>
+                <span asp-validation-for="Mobile" class="text-danger small"></span>
+                <small class="optional-field-hint"><i class="bi bi-info-circle"></i> اختیاری است؛ اما برای پیگیری و جلوگیری از ثبت تکراری، بهتر است تکمیل شود.</small>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="NationalCode" class="form-label"></label>
+                <div class="input-with-soft-icon">
+                    <i class="bi bi-credit-card-2-front"></i>
+                    <input asp-for="NationalCode" class="form-control" placeholder="اختیاری" />
+                </div>
+                <span asp-validation-for="NationalCode" class="text-danger small"></span>
+                <small class="optional-field-hint"><i class="bi bi-info-circle"></i> اختیاری است؛ اما برای پیگیری و جلوگیری از ثبت تکراری، بهتر است تکمیل شود.</small>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Gender" class="form-label"></label>
+                <select asp-for="Gender" class="form-select searchable-select">
+                    <option value="">انتخاب کنید</option>
+                    <option>خانم</option>
+                    <option>آقا</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="BirthDate" class="form-label"></label>
+                <div class="input-with-soft-icon date-field">
+                    <i class="bi bi-calendar3"></i>
+                    <input type="text" class="form-control persian-date-input" data-type="date" data-target="BirthDate" value="@(Model.BirthDate.HasValue ? Model.BirthDate.ToPersianDate() : string.Empty)" placeholder="مثلاً ۱۴۰۵/۰۳/۲۱" autocomplete="off" />
+                    <input asp-for="BirthDate" type="hidden" value="@Model.BirthDate.ToIsoDate()" />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label d-block">نوع بیمار</label>
+                <div class="patient-ipd-switch-card">
+                    <div class="patient-ipd-switch-body">
+                        <strong>بیمار IPD / غیرایرانی است</strong>
+                        <small>اگر بیمار ایرانی نیست، این گزینه را فعال کن.</small>
+                    </div>
+                    <div class="form-check form-switch patient-ipd-switch-wrap">
+                        <input asp-for="IsIPD" class="form-check-input patient-ipd-switch" type="checkbox" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="patient-form-section">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon route"><i class="bi bi-signpost-split"></i></span>
+            <div>
+                <strong>ورود و راهبری بیمار</strong>
+                <small>منبع ورود، معرف و مسئول اصلی بیمار را مشخص کن.</small>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="EntrySource" class="form-label"></label>
+                <select asp-for="EntrySource" class="form-select searchable-select" asp-items="ViewBag.EntrySources"><option value="">انتخاب کنید</option></select>
+                <small class="text-muted">برای همه بیماران منبع ورود ثبت می‌شود.</small>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ReferrerId" class="form-label"></label>
+                <select asp-for="ReferrerId" class="form-select searchable-select" asp-items="ViewBag.Referrers"><option value="">بدون معرف شخصی / غیرقابل پرداخت</option></select>
+                <small class="text-muted">اگر منبع ورود شخص، پزشک یا مرکز درمانی است، معرف را انتخاب کن.</small>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="NavigatorUserId" class="form-label"></label>
+                @if (ViewBag.LockNavigatorToCurrentUser == true)
+                {
+                    <input asp-for="NavigatorUserId" type="hidden" />
+                    <div class="locked-user-field">
+                        <i class="bi bi-person-check"></i>
+                        <div>
+                            <strong>@(ViewBag.LockedNavigatorName ?? "کاربر جاری")</strong>
+                            <small>برای کاربران خدماتی، مسئول اصلی راهبری به صورت خودکار همان کاربر ثبت‌کننده است.</small>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <select asp-for="NavigatorUserId" class="form-select searchable-select" asp-items="ViewBag.Users"><option value="">بدون مسئول اصلی</option></select>
+                }
+            </div>
+            <div class="col-md-6">
+                <label asp-for="NavigationStatus" class="form-label"></label>
+                <select asp-for="NavigationStatus" class="form-select searchable-select" asp-items="ViewBag.NavigationStatuses"><option value="">انتخاب کنید</option></select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Address" class="form-label"></label>
+                <div class="input-with-soft-icon">
+                    <i class="bi bi-geo-alt"></i>
+                    <input asp-for="Address" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="patient-form-section patient-form-section-notes">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon note"><i class="bi bi-journal-text"></i></span>
+            <div>
+                <strong>توضیحات / خلاصه پرونده</strong>
+                <small>خلاصه متنی پزشک، نکات مهم بستری‌ها و جمع‌بندی پرونده را اینجا ثبت کن.</small>
+            </div>
+        </div>
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" id="PatientDescription" class="form-control speech-textarea patient-summary-textarea" rows="10" autofocus="@focusDescription" placeholder="مثلاً: خلاصه آخرین بستری، تشخیص‌ها، اقدامات انجام‌شده، توصیه پزشک و نکات مهم پیگیری..."></textarea>
+    </section>
+</div>

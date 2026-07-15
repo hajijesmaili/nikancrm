@@ -1,0 +1,13 @@
+NikanCRM v0.9.17 - Patient Contacts UI Polish
+Release Type: Stable Candidate
+Database Changes: No
+Migration Required: No
+Backward Compatible: Yes
+Safe for Production: Yes, after UI check
+
+Changes:
+- Removed/overrode the mismatched blue background behavior for the Patient Contacts module button/card.
+- Aligned the Patient Contacts module card with the existing patient file module card design system.
+- Changed quick action text to "ثبت مخاطب" for clearer and more consistent UX.
+- Added a compact contacts count badge in the patient header.
+- Improved contact action button colors to match NikanCRM palette.

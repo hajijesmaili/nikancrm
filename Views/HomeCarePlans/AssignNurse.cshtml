@@ -1,0 +1,36 @@
+@model HomeCarePlan
+@{
+    ViewData["Title"] = "تخصیص پرستار هوم‌کر";
+}
+
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = "تخصیص پرستار هوم‌کر",
+    Description = $"انتخاب پرستار مسئول برای {Model.Patient?.FullName} از میان پرستاران فعال شرکت {Model.CompanyName}",
+    BackUrl = Url.Action("Details", "HomeCarePlans", new { id = Model.Id }),
+    BackText = "بازگشت به پرونده هوم‌کر"
+})
+
+<div class="panel" style="max-width:760px;margin:0 auto;">
+    <div class="alert alert-info rounded-4">
+        <div><b>بیمار:</b> @Model.Patient?.FullName</div>
+        <div><b>شرکت:</b> @Model.CompanyName</div>
+        <div><b>پرستار فعلی:</b> @(Model.ResponsibleUser?.FullName ?? "تخصیص داده نشده")</div>
+    </div>
+
+    <form asp-action="AssignNurse" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label for="nurseUserId" class="form-label">پرستار مسئول</label>
+            <select id="nurseUserId" name="nurseUserId" asp-items="ViewBag.Nurses" class="form-select searchable-select">
+                <option value="">بدون تخصیص / انتقال به فهرست نیازمند تخصیص</option>
+            </select>
+            <div class="form-text">فقط پرستاران فعال همین شرکت نمایش داده می‌شوند.</div>
+            @Html.ValidationMessage("nurseUserId", new { @class = "text-danger small" })
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="submit" class="btn btn-main"><i class="bi bi-check2-circle"></i> ثبت تخصیص</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light">انصراف</a>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,10 @@
+@model MedicalService
+<div class="record-form-modern">
+<div class="row g-3">
+ <div class="col-md-6"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="text-danger small"></span></div>
+ <div class="col-md-3"><label asp-for="Price" class="form-label"></label><div class="input-group money-input-group"><input asp-for="Price" type="text" value='@(Model.Price > 0 ? PersianDateHelper.ToPersianDigits(Model.Price.ToString("N0")) : string.Empty)' class="form-control money-input" inputmode="numeric" autocomplete="off" /><span class="input-group-text money-currency-label">ریال</span></div><div class="form-text">مبلغ به ریال است و سه‌رقمی جدا می‌شود.</div></div>
+ <div class="col-md-3"><label asp-for="DurationMinutes" class="form-label"></label><input asp-for="DurationMinutes" class="form-control" /></div>
+ <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3"></textarea></div>
+ <div class="col-12"><div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div></div>
+</div>
+</div>

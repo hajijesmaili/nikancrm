@@ -1,0 +1,13 @@
+@model Patient
+@{ ViewData["Title"] = "بستن پرونده بیمار"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "بستن پرونده بیمار", Description = Model.FullName })
+<div class="panel">
+    <form asp-action="Close" method="post">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">علت بستن پرونده</label><select name="closeReason" class="form-select searchable-select"><option>مسیر درمان تکمیل شد</option><option>ارجاع به مرکز دیگر</option><option>عدم تمایل بیمار</option><option>عدم پاسخگویی بیمار</option><option>فوت بیمار</option><option>سایر</option></select></div>
+            <div class="col-12"><label class="form-label">نتیجه نهایی</label><textarea name="finalResult" class="form-control speech-textarea" rows="5"></textarea></div>
+        </div>
+        <div class="mt-4 d-flex gap-2"><button class="btn btn-main">بستن پرونده</button><a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light">انصراف</a></div>
+    </form>
+</div>

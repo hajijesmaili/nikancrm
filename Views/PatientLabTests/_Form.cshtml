@@ -1,0 +1,17 @@
+@model PatientLabTest
+<div class="record-form-modern">
+<div class="row g-3">
+    <input asp-for="PatientId" type="hidden" />
+    <div class="col-md-6"><label asp-for="TestName" class="form-label"></label><input asp-for="TestName" class="form-control" placeholder="مثلاً CRP، WBC، Hb" /><span asp-validation-for="TestName" class="text-danger small"></span></div>
+    <div class="col-md-6">
+        <label asp-for="TestDate" class="form-label"></label>
+        <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="TestDate" value="@Model.TestDate.ToPersianDateTime()" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" />
+        <input asp-for="TestDate" type="hidden" value="@Model.TestDate.ToIsoDateTime()" />
+        <span asp-validation-for="TestDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4"><label asp-for="Value" class="form-label"></label><input asp-for="Value" class="form-control" /><span asp-validation-for="Value" class="text-danger small"></span></div>
+    <div class="col-md-4"><label asp-for="Unit" class="form-label"></label><input asp-for="Unit" class="form-control" placeholder="mg/L، g/dL ..." /></div>
+    <div class="col-md-4"><label asp-for="ReferenceRange" class="form-label"></label><input asp-for="ReferenceRange" class="form-control" /></div>
+    <div class="col-12"><label asp-for="Note" class="form-label"></label><textarea asp-for="Note" class="form-control" rows="3"></textarea></div>
+</div>
+</div>

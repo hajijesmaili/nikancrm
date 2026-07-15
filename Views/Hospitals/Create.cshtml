@@ -1,0 +1,19 @@
+@model SettingOption
+@{
+    ViewData["Title"] = "افزودن بیمارستان";
+}
+<div class="page-header">
+    <div>
+        <h4>افزودن بیمارستان</h4>
+        <p>بیمارستان جدید برای استفاده در ثبت بستری و گزارش‌های مدیریتی اضافه کنید.</p>
+    </div>
+</div>
+<div class="panel">
+    <form asp-action="Create" method="post">
+        <partial name="_Form" model="Model" />
+        <div class="mt-4 d-flex gap-2 flex-wrap">
+            <button class="btn btn-main" type="submit">ذخیره</button>
+            <a asp-action="Index" class="btn-back btn btn-light"><i class="bi bi-arrow-right"></i> بازگشت به بیمارستان‌ها</a>
+        </div>
+    </form>
+</div>

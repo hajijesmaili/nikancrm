@@ -1,0 +1,116 @@
+@model PagedResult<PrescriptionRequest>
+@{
+    ViewData["Title"] = "نسخه‌ها";
+    var q = ViewBag.Q as string;
+    var status = ViewBag.Status as string;
+    var paymentStatus = ViewBag.PaymentStatus as string;
+    var smsStatus = ViewBag.SmsStatus as string;
+    var doctor = ViewBag.Doctor as string;
+    var insurance = ViewBag.Insurance as string;
+    var queue = ViewBag.Queue as string;
+    DateTime? fromDate = ViewBag.FromDate as DateTime?;
+    DateTime? toDate = ViewBag.ToDate as DateTime?;
+    var statusOptions = ViewBag.StatusOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var paymentStatusOptions = ViewBag.PaymentStatusOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var smsStatusOptions = ViewBag.SmsStatusOptions as IEnumerable<string> ?? Array.Empty<string>();
+    var insuranceOptions = ViewBag.InsuranceOptions as IEnumerable<string> ?? Array.Empty<string>();
+
+    int totalCount = (int?)ViewBag.TotalCount ?? 0;
+    int newCount = (int?)ViewBag.NewCount ?? 0;
+    int waitingDoctorCount = (int?)ViewBag.WaitingDoctorCount ?? 0;
+    int waitingPaymentCount = (int?)ViewBag.WaitingPaymentCount ?? 0;
+    int readySmsCount = (int?)ViewBag.ReadySmsCount ?? 0;
+    int closedCount = (int?)ViewBag.ClosedCount ?? 0;
+    int externalCount = (int?)ViewBag.ExternalCount ?? 0;
+    string queueClass(string key) => queue == key ? "prescription-queue-card active" : "prescription-queue-card";
+    string smsBadge(string? value) => value switch { "ارسال موفق" or "ارسال شد" => "status-done", "ارسال ناموفق" or "ارسال نشد" => "status-danger", "در صف ارسال" or "آماده ارسال" => "status-warning", _ => "status-muted" };
+    string statusBadge(string? value) => value switch { "نسخه ثبت شد" or "مختومه" => "status-done", "لغو شده" or "رد شد" => "status-danger", "منقضی" => "status-warning", "در حال نسخه‌نویسی" or "در انتظار پزشک" => "status-info", _ => "status-pending" };
+}
+
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = "نسخه‌ها",
+    Description = "مدیریت نسخه‌ها، بررسی موبایل مقصد، ارسال پیامک و گزارش‌گیری",
+    Actions = new List<PageHeaderActionViewModel>
+    {
+        new() { Text = "ثبت درخواست نسخه", Icon = "bi-plus-lg", ActionName = "Create", ControllerName = "PrescriptionRequests", CssClass = "btn btn-main" },
+        new() { Text = "گزارش نسخه‌ها", Icon = "bi-bar-chart-line", ActionName = "Report", ControllerName = "PrescriptionRequests", CssClass = "btn btn-light" },
+        new() { Text = "درگاه عمومی خدمات", Icon = "bi-grid-1x2", Url = Url.Action("PublicServices", "PrescriptionRequests"), CssClass = "btn btn-light" }
+    }
+})
+
+<div class="prescription-command-center">
+    <a class="@queueClass("new")" asp-action="Index" asp-route-queue="new"><i class="bi bi-inbox"></i><span>جدید / بررسی</span><strong>@PersianDateHelper.ToPersianDigits(newCount.ToString())</strong></a>
+    <a class="@queueClass("doctor")" asp-action="Index" asp-route-queue="doctor"><i class="bi bi-person-badge"></i><span>در انتظار پزشک</span><strong>@PersianDateHelper.ToPersianDigits(waitingDoctorCount.ToString())</strong></a>
+    <a class="@queueClass("payment")" asp-action="Index" asp-route-queue="payment"><i class="bi bi-credit-card"></i><span>در انتظار پرداخت</span><strong>@PersianDateHelper.ToPersianDigits(waitingPaymentCount.ToString())</strong></a>
+    <a class="@queueClass("sms")" asp-action="Index" asp-route-queue="sms"><i class="bi bi-chat-dots"></i><span>آماده پیامک</span><strong>@PersianDateHelper.ToPersianDigits(readySmsCount.ToString())</strong></a>
+    <a class="@queueClass("external")" asp-action="Index" asp-route-queue="external"><i class="bi bi-globe2"></i><span>درخواست عمومی</span><strong>@PersianDateHelper.ToPersianDigits(externalCount.ToString())</strong></a>
+    <a class="@queueClass("closed")" asp-action="Index" asp-route-queue="closed"><i class="bi bi-check2-circle"></i><span>مختومه</span><strong>@PersianDateHelper.ToPersianDigits(closedCount.ToString())</strong></a>
+    <a class="prescription-queue-card @(string.IsNullOrWhiteSpace(queue) ? "active" : "")" asp-action="Index"><i class="bi bi-list-ul"></i><span>همه نسخه‌ها</span><strong>@PersianDateHelper.ToPersianDigits(totalCount.ToString())</strong></a>
+</div>
+
+<form method="get" class="panel nikan-filter-card prescription-filter-card">
+    <input type="hidden" name="queue" value="@queue" />
+    <div class="nikan-filter-grid">
+        <div><label>جستجو</label><input type="text" name="q" value="@q" class="form-control" placeholder="نام بیمار، موبایل، پزشک یا شماره نسخه" /></div>
+        <div><label>پزشک</label><input type="text" name="doctor" value="@doctor" class="form-control" placeholder="نام پزشک" /></div>
+        <div><label>بیمه</label><select name="insurance" class="form-select"><option value="">همه بیمه‌ها</option>@foreach (var item in insuranceOptions){<option value="@item" selected="@(insurance == item)">@item</option>}</select></div>
+        <div><label>وضعیت نسخه</label><select name="status" class="form-select"><option value="">همه وضعیت‌ها</option>@foreach (var item in statusOptions){<option value="@item" selected="@(status == item)">@item</option>}</select></div>
+        <div><label>وضعیت پیامک</label><select name="smsStatus" class="form-select"><option value="">همه پیامک‌ها</option>@foreach (var item in smsStatusOptions){<option value="@item" selected="@(smsStatus == item)">@item</option>}</select></div>
+        <div><label>وضعیت پرداخت</label><select name="paymentStatus" class="form-select"><option value="">همه پرداخت‌ها</option>@foreach (var item in paymentStatusOptions){<option value="@item" selected="@(paymentStatus == item)">@item</option>}</select></div>
+        <div><label>از تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="fromDateHidden" value="@(fromDate.HasValue ? fromDate.Value.ToPersianDate() : string.Empty)" autocomplete="off" /><input type="hidden" id="fromDateHidden" name="fromDate" value="@fromDate.ToIsoDate()" /></div>
+        <div><label>تا تاریخ</label><input type="text" class="form-control persian-date-input" data-type="date" data-target="toDateHidden" value="@(toDate.HasValue ? toDate.Value.ToPersianDate() : string.Empty)" autocomplete="off" /><input type="hidden" id="toDateHidden" name="toDate" value="@toDate.ToIsoDate()" /></div>
+    </div>
+    <div class="nikan-filter-actions"><button type="submit" class="btn btn-main"><i class="bi bi-search"></i> جستجو</button><a asp-action="Index" class="btn btn-light">پاک کردن</a></div>
+</form>
+
+<div class="panel desktop-table prescription-management-table">
+    <div class="table-responsive-mobile">
+        <table class="table nikan-table">
+            <thead>
+                <tr>
+                    <th>شماره نسخه</th><th>بیمار</th><th>موبایل</th><th>پزشک</th><th>بیمه</th><th>تاریخ نسخه</th><th>وضعیت نسخه</th><th>وضعیت پیامک</th><th class="action-cell-header">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="9">@await Html.PartialAsync("_EmptyState", new EmptyStateViewModel { Icon = "bi-prescription2", Title = "نسخه‌ای یافت نشد", Description = "نسخه‌ها از پرونده بیمار، فالواپ یا فرم عمومی در این بخش مدیریت می‌شوند." })</td></tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                var mobile = !string.IsNullOrWhiteSpace(item.CompanionMobile) ? item.CompanionMobile : (!string.IsNullOrWhiteSpace(item.Patient?.FollowUpPreferredMobile) ? item.Patient.FollowUpPreferredMobile : item.Patient?.Mobile);
+                <tr>
+                    <td>@(item.PrescriptionNumber ?? item.PrescriptionTrackingCode ?? $"RX-{item.Id}")</td>
+                    <td><strong>@item.Patient?.FullName</strong>@if (item.IsExternalRequest){<div class="text-muted small"><i class="bi bi-person-hearts"></i> @(item.CompanionName ?? "همراه بیمار")</div>}</td>
+                    <td dir="ltr">@(mobile ?? "ثبت نشده")</td>
+                    <td>@(item.Doctor?.FullName ?? "ثبت نشده")</td>
+                    <td>@(item.InsuranceType ?? "ثبت نشده")</td>
+                    <td>@item.RequestDate.ToPersianDateTime()</td>
+                    <td><span class="status-badge @statusBadge(item.Status)">@item.Status</span></td>
+                    <td><span class="status-badge @smsBadge(item.SmsStatus)">@item.SmsStatus</span></td>
+                    <td class="action-cell list-action-cell">
+                        <div class="patient-icon-actions list-icon-actions">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="patient-action-icon primary" data-tooltip="مشاهده" title="مشاهده"><i class="bi bi-eye"></i></a>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="patient-action-icon success" data-tooltip="ویرایش" title="ویرایش"><i class="bi bi-pencil-square"></i></a>
+                            @if (!string.IsNullOrWhiteSpace(item.PrescriptionTrackingCode))
+                            {
+                                <form asp-action="MarkSmsSent" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('@(item.SmsStatus == "ارسال موفق" || item.SmsStatus == "ارسال شد" ? "این نسخه قبلاً ارسال شده است. آیا مجدداً ارسال شود؟" : "پیامک نسخه ارسال شود؟")');">
+                                    @Html.AntiForgeryToken()<button type="submit" class="patient-action-icon warning" data-tooltip="ارسال پیامک" title="ارسال/ارسال مجدد پیامک"><i class="bi bi-send"></i></button>
+                                </form>
+                            }
+                            <a asp-action="Print" asp-route-id="@item.Id" target="_blank" class="patient-action-icon note" data-tooltip="چاپ" title="چاپ"><i class="bi bi-printer"></i></a>
+                            <a asp-action="Pdf" asp-route-id="@item.Id" target="_blank" class="patient-action-icon primary" data-tooltip="PDF" title="PDF / مشاهده عمومی"><i class="bi bi-filetype-pdf"></i></a>
+                            <form asp-action="Archive" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('نسخه آرشیو شود؟');">
+                                @Html.AntiForgeryToken()<button type="submit" class="patient-action-icon danger" data-tooltip="آرشیو" title="آرشیو"><i class="bi bi-archive"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@await Html.PartialAsync("_Paging", Model)

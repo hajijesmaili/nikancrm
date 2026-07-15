@@ -1,0 +1,4 @@
+@model Referrer
+@{ ViewData["Title"] = "ثبت معرف"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت معرف", Description = "معرف‌های شخصی، پزشک، مرکز درمانی و رابط‌ها" })
+<div class="panel"><form asp-action="Create" method="post"><partial name="_Form" model="Model" /><div class="mt-4"><button class="btn btn-main">ثبت</button><a asp-action="Index" class="btn-back btn btn-light">بازگشت</a></div></form></div>

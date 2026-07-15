@@ -1,0 +1,6 @@
+@model AppUser
+@{ ViewData["Title"] = "ویرایش کاربر"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ویرایش کاربر", Description = "تغییر اطلاعات، وضعیت و نقش کاربر" })
+<partial name="_Form" model="Model" />
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

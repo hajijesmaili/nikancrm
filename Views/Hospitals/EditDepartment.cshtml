@@ -1,0 +1,20 @@
+@model HospitalDepartment
+@{
+    var hospital = ViewBag.Hospital as SettingOption;
+    ViewData["Title"] = "ویرایش بخش بیمارستان";
+}
+<div class="page-header">
+    <div>
+        <h4>ویرایش بخش @hospital?.Title</h4>
+        <p>اطلاعات بخش بیمارستان را ویرایش کنید.</p>
+    </div>
+</div>
+<div class="panel">
+    <form asp-action="EditDepartment" asp-route-id="@Model.Id" method="post">
+        <partial name="_DepartmentForm" model="Model" />
+        <div class="mt-4 d-flex gap-2 flex-wrap">
+            <button class="btn btn-main" type="submit">ذخیره تغییرات</button>
+            <a asp-action="Departments" asp-route-hospitalId="@Model.HospitalOptionId" class="btn-back btn btn-light"><i class="bi bi-arrow-right"></i> بازگشت به بخش‌ها</a>
+        </div>
+    </form>
+</div>

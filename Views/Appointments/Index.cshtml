@@ -1,0 +1,8 @@
+@model PagedResult<Appointment>
+@{ ViewData["Title"] = ViewBag.FilterTitle ?? "نوبت‌ها"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = ViewData["Title"]?.ToString() ?? "نوبت‌ها", Description = "مدیریت نوبت‌های بیماران", ActionText = "نوبت جدید", ActionName = "Create", ActionIcon = "bi-plus-lg" })
+<div class="panel mb-3"><a asp-action="Index" asp-route-filter="today" class="btn btn-light">نوبت‌های امروز</a><a asp-action="Index" class="btn btn-light">همه نوبت‌ها</a></div>
+<div class="panel desktop-table"><div class="table-responsive-mobile"><table class="table"><thead><tr><th>بیمار</th><th>پزشک</th><th>خدمت</th><th>زمان</th><th>وضعیت</th><th></th></tr></thead><tbody>@foreach(var item in Model.Items){<tr><td>@item.Patient?.FullName</td><td>@item.Doctor?.FullName</td><td>@item.MedicalService?.Title</td><td>@item.AppointmentDate.ToPersianDateTime()</td><td><span class="badge bg-primary">@item.Status</span></td><td><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a></td></tr>}</tbody></table></div></div>
+<div class="mobile-card-list">@foreach(var item in Model.Items){<div class="mobile-card"><strong>@item.Patient?.FullName</strong><p>@item.MedicalService?.Title - @item.Doctor?.FullName</p><p><i class="bi bi-clock"></i> @item.AppointmentDate.ToPersianDateTime()</p><div class="d-flex justify-content-between align-items-center"><span class="badge bg-primary">@item.Status</span><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">ویرایش</a></div></div>}</div>
+
+@await Html.PartialAsync("_Paging", Model)

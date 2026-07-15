@@ -1,0 +1,4 @@
+@model SettingOption
+@{ ViewData["Title"] = "ویرایش مقدار پایه"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ویرایش مقدار پایه", Description = "عنوان، مقدار، ترتیب و وضعیت گزینه را تغییر دهید." })
+<div class="panel"><form asp-action="Edit" method="post"><input type="hidden" asp-for="Id" /><partial name="_Form" model="Model" /><div class="mt-4 d-flex gap-2"><button class="btn btn-main">ذخیره تغییرات</button><a asp-action="Index" asp-route-groupKey="@Model.GroupKey" class="btn-back btn btn-light">بازگشت</a></div></form></div>

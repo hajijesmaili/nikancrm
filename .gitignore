@@ -1,0 +1,97 @@
+# Build outputs
+bin/
+obj/
+out/
+publish/
+artifacts/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.example.json
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# .NET
+*.dll
+*.exe
+*.pdb
+*.cache
+*.nupkg
+*.snupkg
+
+# Test results
+TestResults/
+coverage/
+coverage.*
+*.trx
+
+# Logs
+logs/
+Logs/
+*.log
+
+# Runtime files
+*.pid
+*.tmp
+*.temp
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Local.json
+appsettings.Production.json
+secrets.json
+
+# Certificates
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+
+# Uploaded and generated files
+wwwroot/uploads/
+wwwroot/Uploads/
+wwwroot/files/
+wwwroot/generated/
+
+# Docker local overrides
+docker-compose.override.yml
+compose.override.yml
+
+# Node packages, if used
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Backup files
+*.bak
+*.backup
+*.old
+*.orig
+*.zip

@@ -1,0 +1,141 @@
+@model MyWorkViewModel
+@{
+    ViewData["Title"] = "کارهای من";
+    var waitingCount = Model.WaitingReferrals.Count;
+    var availableCount = Model.AvailableServices.Count;
+    var doneCount = Model.DoneServices.Count;
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="page-header">
+    <div>
+        <h4>کارهای من</h4>
+        <p>نمای ساده برای کارشناس خدمت: در انتظار شروع، برای انجام و انجام‌شده@(string.IsNullOrWhiteSpace(Model.ServiceScope) ? "" : $" - حوزه: {Model.ServiceScope}")</p>
+    </div>
+    <a asp-controller="PatientServices" asp-action="Create" class="btn btn-main">+ ثبت خدمت</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="stat-card soft-warning">
+            <span>در انتظار شروع</span>
+            <strong>@PersianDateHelper.ToPersianDigits(waitingCount)</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card soft-info">
+            <span>برای انجام / ثبت نتیجه</span>
+            <strong>@PersianDateHelper.ToPersianDigits(availableCount)</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card soft-success">
+            <span>انجام‌شده</span>
+            <strong>@PersianDateHelper.ToPersianDigits(doneCount)</strong>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <ul class="nav nav-pills work-tabs mb-3" id="myWorkTabs" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#waitingWork" type="button">در انتظار شروع</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#availableWork" type="button">برای انجام</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#doneWork" type="button">انجام‌شده</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="waitingWork">
+            <div class="table-responsive-mobile">
+                <table class="table">
+                    <thead><tr><th>بیمار</th><th>ارجاع</th><th>تاریخ/موعد</th><th>وضعیت</th><th></th></tr></thead>
+                    <tbody>
+                    @if (!Model.WaitingReferrals.Any())
+                    {
+                        <tr><td colspan="5" class="text-muted">ارجاعی در انتظار شروع برای شما وجود ندارد.</td></tr>
+                    }
+                    @foreach (var item in Model.WaitingReferrals)
+                    {
+                        <tr>
+                            <td>@item.Patient?.FullName</td>
+                            <td><strong>@item.ReferralType</strong><div class="small text-muted">@item.Title</div>@if (item.IsRecurring) { <span class="badge bg-info-subtle text-dark">تکرارشونده</span> }</td>
+                            <td>@((item.DueDate ?? item.ReferralDate).ToPersianDateTime())</td>
+                            <td><span class="badge bg-warning-subtle text-dark">@item.Status</span></td>
+                            <td class="action-cell">
+                                <div class="list-icon-actions mywork-quick-actions">
+                                    <a asp-action="Result" asp-route-id="@item.Id" class="patient-action-icon service" title="ثبت نتیجه"><i class="bi bi-check2-circle"></i></a>
+                                    <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentUrl" class="patient-action-icon primary" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+                                    <a asp-controller="Patients" asp-action="Edit" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentUrl" class="patient-action-icon success" title="ویرایش بیمار"><i class="bi bi-pencil-square"></i></a>
+                                    <a asp-controller="Patients" asp-action="Delete" asp-route-id="@item.PatientId" class="patient-action-icon danger" title="حذف بیمار"><i class="bi bi-trash"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="availableWork">
+            <div class="table-responsive-mobile">
+                <table class="table">
+                    <thead><tr><th>بیمار</th><th>خدمت</th><th>تاریخ</th><th>جلسه</th><th>وضعیت</th><th></th></tr></thead>
+                    <tbody>
+                    @if (!Model.AvailableServices.Any())
+                    {
+                        <tr><td colspan="6" class="text-muted">خدمت قابل انجام یا در انتظار ثبت نتیجه ندارید.</td></tr>
+                    }
+                    @foreach (var item in Model.AvailableServices)
+                    {
+                        <tr>
+                            <td>@item.Patient?.FullName</td>
+                            <td>@item.MedicalService?.Title</td>
+                            <td>@item.ServiceDate.ToPersianDateTime()</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.SessionDisplay) ? "تک‌جلسه‌ای" : item.SessionDisplay)</td>
+                            <td><span class="badge bg-light text-dark">@item.Status</span></td>
+                            <td class="action-cell">
+                                <div class="list-icon-actions mywork-quick-actions">
+                                    <a asp-controller="PatientServices" asp-action="Edit" asp-route-id="@item.Id" class="patient-action-icon service" title="ثبت/ویرایش نتیجه"><i class="bi bi-clipboard2-check"></i></a>
+                                    <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentUrl" class="patient-action-icon primary" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+                                    <a asp-controller="Patients" asp-action="Edit" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentUrl" class="patient-action-icon success" title="ویرایش بیمار"><i class="bi bi-pencil-square"></i></a>
+                                    <a asp-controller="Patients" asp-action="Delete" asp-route-id="@item.PatientId" class="patient-action-icon danger" title="حذف بیمار"><i class="bi bi-trash"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="doneWork">
+            <div class="table-responsive-mobile">
+                <table class="table">
+                    <thead><tr><th>بیمار</th><th>خدمت</th><th>تاریخ</th><th>جلسه</th><th>نتیجه</th><th>عملیات</th></tr></thead>
+                    <tbody>
+                    @if (!Model.DoneServices.Any())
+                    {
+                        <tr><td colspan="6" class="text-muted">هنوز خدمت انجام‌شده‌ای ثبت نشده است.</td></tr>
+                    }
+                    @foreach (var item in Model.DoneServices)
+                    {
+                        <tr>
+                            <td>@item.Patient?.FullName</td>
+                            <td>@item.MedicalService?.Title</td>
+                            <td>@item.ServiceDate.ToPersianDateTime()</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.SessionDisplay) ? "تک‌جلسه‌ای" : item.SessionDisplay)</td>
+                            <td>@item.Result</td>
+                            <td class="action-cell">
+                                <div class="list-icon-actions mywork-quick-actions">
+                                    <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentUrl" class="patient-action-icon primary" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+                                    <a asp-controller="Patients" asp-action="Edit" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentUrl" class="patient-action-icon success" title="ویرایش بیمار"><i class="bi bi-pencil-square"></i></a>
+                                    <a asp-controller="Patients" asp-action="Delete" asp-route-id="@item.PatientId" class="patient-action-icon danger" title="حذف بیمار"><i class="bi bi-trash"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

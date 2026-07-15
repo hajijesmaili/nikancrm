@@ -1,0 +1,16 @@
+{
+  "name": "سامانه راهبری درمان نیکان سلامت",
+  "short_name": "راهبری درمان",
+  "description": "سامانه راهبری درمان، ارجاعات و فالواپ بیماران نیکان سلامت ایساتیس",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4fbf7",
+  "theme_color": "#167a55",
+  "dir": "rtl",
+  "lang": "fa-IR",
+  "icons": [
+    { "src": "/images/nikan-logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/images/nikan-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

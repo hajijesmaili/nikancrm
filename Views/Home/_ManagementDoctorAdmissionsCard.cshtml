@@ -1,0 +1,94 @@
+@model NikanCRM.Models.ReportsDashboardViewModel
+@using NikanCRM.Helpers
+@{
+    var reports = Model ?? new NikanCRM.Models.ReportsDashboardViewModel();
+    var managementHospitals = ViewBag.ManagementHospitals as List<string> ?? new List<string>();
+    var managementDepartments = ViewBag.ManagementDepartments as List<string> ?? new List<string>();
+}
+<div class="report-summary-box mb-3 manager-doctor-admission-box" id="managerDoctorAdmissionsCard" data-refresh-url="@Url.Action("ManagementDoctorAdmissionsCard", "Home")">
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3">
+        <div>
+            <h6 class="mb-1"><i class="bi bi-person-badge"></i> بستری فعال به تفکیک بیمارستان، بخش و پزشک</h6>
+            <small class="text-muted">برای مثال بیمارستان پارسیان و بخش ICU را انتخاب کن تا تعداد بیماران فعال هر پزشک نمایش داده شود.</small>
+        </div>
+        <form method="get" asp-controller="Home" asp-action="Index" class="row g-2 align-items-end manager-dashboard-filter" data-ajax-manager-card="true">
+            <input type="hidden" name="dashboardTab" value="manager" />
+            <div class="col-12 col-md-5">
+                <label class="form-label small mb-1">بیمارستان</label>
+                <select name="managerHospitalName" class="form-select form-select-sm" data-manager-card-filter="true">
+                    <option value="">همه بیمارستان‌ها</option>
+                    @foreach (var hospital in managementHospitals)
+                    {
+                        if (hospital == reports.SelectedManagementHospitalName)
+                        {
+                            <option value="@hospital" selected="selected">@hospital</option>
+                        }
+                        else
+                        {
+                            <option value="@hospital">@hospital</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label small mb-1">بخش</label>
+                <select name="managerWardName" class="form-select form-select-sm" data-manager-card-filter="true">
+                    <option value="">همه بخش‌ها</option>
+                    @foreach (var department in managementDepartments)
+                    {
+                        if (department == reports.SelectedManagementWardName)
+                        {
+                            <option value="@department" selected="selected">@department</option>
+                        }
+                        else
+                        {
+                            <option value="@department">@department</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-grid">
+                <button type="submit" class="btn btn-sm btn-main"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+    <div class="manager-filter-summary mb-2">
+        <span>فیلتر فعلی:</span>
+        <strong>@(string.IsNullOrWhiteSpace(reports.SelectedManagementHospitalName) ? "همه بیمارستان‌ها" : reports.SelectedManagementHospitalName)</strong>
+        <span>/</span>
+        <strong>@(string.IsNullOrWhiteSpace(reports.SelectedManagementWardName) ? "همه بخش‌ها" : reports.SelectedManagementWardName)</strong>
+        <span class="badge bg-success rounded-pill">@PersianDateHelper.ToPersianDigits(reports.SelectedManagementHospitalizationCount) بیمار</span>
+    </div>
+    @if (!reports.HospitalizationsByDoctor.Any())
+    {
+        <div class="empty-state">برای فیلتر انتخاب‌شده بستری فعالی ثبت نشده است.</div>
+    }
+    else
+    {
+        <div class="table-responsive-mobile">
+            <table class="table align-middle manager-doctor-table mb-0">
+                <thead>
+                    <tr>
+                        <th>بیمارستان</th>
+                        <th>بخش</th>
+                        <th>پزشک</th>
+                        <th>تعداد بیمار فعال</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in reports.HospitalizationsByDoctor)
+                    {
+                        <tr>
+                            <td>@item.HospitalName</td>
+                            <td>@item.WardName</td>
+                            <td>@item.DoctorName</td>
+                            <td><span class="badge bg-success rounded-pill">@PersianDateHelper.ToPersianDigits(item.PatientCount)</span></td>
+                            <td class="action-cell"><a href="@item.Url" class="btn btn-sm btn-light rounded-4">لیست بیماران</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

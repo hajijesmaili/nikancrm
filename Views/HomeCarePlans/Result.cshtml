@@ -1,0 +1,12 @@
+@model HomeCarePlan
+@{ ViewData["Title"] = "ثبت نتیجه هوم‌کر"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت نتیجه هوم‌کر", Description = $"{Model.Patient?.FullName} - {Model.DisplayTitle}", BackUrl = Url.Action("Details", "HomeCarePlans", new { id = Model.Id }), BackText = "بازگشت به جزئیات" })
+<div class="panel">
+    <form asp-action="Result" method="post">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <div class="mb-3"><label class="form-label">وضعیت</label><select name="status" class="form-select"><option selected>@Model.Status</option><option>در انتظار شروع</option><option>در حال انجام</option><option>نیازمند بررسی پزشک</option><option>تکمیل شده</option><option>لغو شده</option><option>ارجاع به بستری</option></select></div>
+        <div class="mb-3"><label class="form-label">تاریخ پایان</label><input type="text" class="form-control persian-date-input" data-type="datetime" data-target="endDate" value="@(Model.EndDate.HasValue ? Model.EndDate.ToPersianDateTime() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" /><input name="endDate" id="endDate" type="hidden" value="@Model.EndDate.ToIsoDateTime()" /></div>
+        <div class="mb-3"><label class="form-label">نتیجه / جمع‌بندی</label><textarea name="result" class="form-control speech-text" rows="5">@Model.Result</textarea></div>
+        <button class="btn btn-main" type="submit">ثبت نتیجه</button><a asp-action="Details" asp-route-id="@Model.Id" class="btn-back btn btn-light">بازگشت</a>
+    </form>
+</div>

@@ -1,0 +1,10 @@
+@model HomeCarePlan
+@{ ViewData["Title"] = "ثبت هوم‌کر بیمار"; }
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel { Title = "ثبت هوم‌کر / مراقبت در منزل", Description = "برنامه مراقبت در منزل بیمار را ثبت کنید.", BackUrl = Url.Action("Index", "HomeCarePlans", new { filter = "mine" }), BackText = "بازگشت به هوم‌کرها" })
+<div class="panel">
+    <form asp-action="Create" method="post">
+        <partial name="_Form" model="Model" />
+        <div class="mt-4 d-flex gap-2 flex-wrap"><button type="submit" class="btn btn-main">ذخیره</button><a asp-controller="Patients" asp-action="Index" class="btn btn-light">انصراف</a></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

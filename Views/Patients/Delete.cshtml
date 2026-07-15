@@ -1,0 +1,38 @@
+@model Patient
+@{
+    ViewData["Title"] = "بایگانی / حذف بیمار";
+    var returnUrl = ViewBag.ReturnUrl as string;
+    var hasRelated = ViewBag.HasRelatedRecords as bool? ?? false;
+}
+
+<div class="page-header">
+    <div>
+        <h4>بایگانی / حذف بیمار</h4>
+        <p>برای حفظ سوابق درمانی، بیمار دارای سابقه به جای حذف کامل بایگانی می‌شود.</p>
+    </div>
+</div>
+
+<div class="panel form-panel">
+    <div class="alert @(hasRelated ? "alert-warning" : "alert-danger")">
+        <strong>@Model.FullName</strong>
+        <div class="mt-2">
+            @if (hasRelated)
+            {
+                <span>این بیمار دارای سوابق درمانی/عملیاتی است. حذف کامل انجام نمی‌شود و بیمار از لیست فعال بایگانی خواهد شد.</span>
+            }
+            else
+            {
+                <span>برای این بیمار سابقه درمانی ثبت نشده است. در صورت تأیید، بیمار به‌صورت کامل حذف می‌شود.</span>
+            }
+        </div>
+    </div>
+
+    <form asp-action="Delete" method="post" onsubmit="return confirm('@(hasRelated ? "این بیمار بایگانی شود؟" : "این بیمار به صورت کامل حذف شود؟")');">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button class="btn @(hasRelated ? "btn-warning" : "btn-danger")">
+            <i class="bi @(hasRelated ? "bi-archive" : "bi-trash")"></i> @(hasRelated ? "بایگانی بیمار" : "حذف کامل بیمار")
+        </button>
+        <a href="@(returnUrl ?? Url.Action("Index", "Patients"))" class="btn btn-light">انصراف</a>
+    </form>
+</div>

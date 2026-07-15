@@ -1,0 +1,79 @@
+@model NikanCRM.Models.ProfileViewModel
+@{
+    ViewData["Title"] = "پروفایل من";
+}
+
+<div class="page-header">
+    <div>
+        <h4>پروفایل کاربر</h4>
+        <p>اطلاعات کاربری، نقش و عکس پروفایل خود را مدیریت کنید.</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn-back btn btn-light rounded-4">بازگشت به داشبورد</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="profile-card panel text-center">
+            <img class="profile-avatar-large" src="@(string.IsNullOrWhiteSpace(Model.ProfileImagePath) ? "/images/default-avatar.svg" : Model.ProfileImagePath)" alt="عکس پروفایل" />
+            <h5>@Model.FullName</h5>
+            <div class="role-badge">@Model.Role</div>
+            <p class="text-muted mt-3 mb-0">نقش کاربر در سیستم مشخص می‌کند به کدام بخش‌ها دسترسی داشته باشد.</p>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="panel form-panel">
+            <h4>ویرایش اطلاعات پروفایل</h4>
+
+            <form asp-action="Profile" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Username" class="form-label"></label>
+                        <input asp-for="Username" class="form-control" />
+                        <span asp-validation-for="Username" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Role" class="form-label"></label>
+                        <input asp-for="Role" class="form-control" readonly />
+                        <div class="form-text">نقش توسط مدیر سیستم تعیین می‌شود.</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ProfileImage" class="form-label"></label>
+                        <input asp-for="ProfileImage" class="form-control" type="file" accept="image/png,image/jpeg,image/webp" />
+                        <span asp-validation-for="ProfileImage" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="NewPassword" class="form-label"></label>
+                        <input asp-for="NewPassword" class="form-control" type="password" autocomplete="new-password" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" type="password" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-main">ذخیره تغییرات</button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-light rounded-4">انصراف</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

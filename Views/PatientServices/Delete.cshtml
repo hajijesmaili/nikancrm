@@ -1,0 +1,12 @@
+@model PatientServiceRecord
+@{ ViewData["Title"] = "حذف خدمت بیمار"; }
+
+<div class="panel form-panel">
+    <h5 class="panel-title text-danger">حذف خدمت بیمار</h5>
+    <p>آیا از حذف خدمت <b>@Model.MedicalService?.Title</b> برای بیمار <b>@Model.Patient?.FullName</b> مطمئن هستی؟</p>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">بله، حذف شود</button>
+        <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-light">انصراف</a>
+    </form>
+</div>

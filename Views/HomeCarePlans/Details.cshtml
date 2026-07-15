@@ -1,0 +1,97 @@
+@model HomeCarePlan
+@{ ViewData["Title"] = "جزئیات هوم‌کر"; }
+<div class="page-header homecare-page-header">
+    <div><h4><i class="bi bi-house-heart"></i> @Model.Patient?.FullName</h4><p>@Model.CompanyName - وضعیت: @Model.Status</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (User.IsInRole(AppRole.HomeCareCompany) || User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.TreatmentManager))
+        {
+            <a asp-action="AssignNurse" asp-route-id="@Model.Id" class="btn @(Model.ResponsibleUserId.HasValue ? "btn-outline-success" : "btn-warning")"><i class="bi bi-person-check"></i> @(Model.ResponsibleUserId.HasValue ? "تغییر پرستار" : "تخصیص پرستار")</a>
+        }
+        <a asp-action="Index" asp-route-filter="mine" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت به هوم‌کرها</a><a asp-controller="HomeCareVisits" asp-action="Create" asp-route-planId="@Model.Id" class="btn btn-main">+ ثبت گزارش مراجعه</a><a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-light">ویرایش</a><a asp-action="Result" asp-route-id="@Model.Id" class="btn btn-light">ثبت نتیجه</a><a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">حذف هوم‌کر</a><a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-outline-primary">پرونده بیمار</a></div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="panel h-100 homecare-summary-card">
+            <div class="summary-icon"><i class="bi bi-building-check"></i></div>
+            <h5 class="panel-title">اطلاعات اصلی هوم‌کر</h5>
+            <p><b>شرکت ارائه‌دهنده:</b> @Model.CompanyName</p>
+            <p><b>شروع:</b> @Model.StartDate.ToPersianDateTime()</p>
+            <p><b>پایان:</b> @(Model.EndDate.HasValue ? Model.EndDate.ToPersianDateTime() : "ثبت نشده")</p>
+            <p><b>وضعیت:</b> <span class="badge bg-success">@Model.Status</span></p>
+            <p><b>پرستار مسئول:</b>
+                @if (Model.ResponsibleUserId.HasValue)
+                {
+                    <span>@Model.ResponsibleUser?.FullName</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark">نیازمند تخصیص توسط شرکت</span>
+                }
+            </p>
+            <p><b>ارجاع مرتبط:</b> @(Model.PatientReferral?.DisplayTitle ?? "ندارد")</p>
+            <p><b>آدرس منزل:</b> @(string.IsNullOrWhiteSpace(Model.Patient?.Address) ? "ثبت نشده" : Model.Patient.Address)</p>
+            @if (!string.IsNullOrWhiteSpace(Model.Patient?.HomeLocationUrl))
+            {
+                <p><a href="@Model.Patient.HomeLocationUrl" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-map"></i> مشاهده لوکیشن</a></p>
+            }
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel h-100">
+            <h5 class="panel-title">توضیحات و جمع‌بندی</h5>
+            <p><b>توضیحات:</b> @(string.IsNullOrWhiteSpace(Model.Description) ? "ثبت نشده" : Model.Description)</p>
+            <p><b>نتیجه:</b> @(string.IsNullOrWhiteSpace(Model.Result) ? "ثبت نشده" : Model.Result)</p>
+        </div>
+    </div>
+</div>
+<div class="panel mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="panel-title m-0">گزارش‌های مراجعه / تماس و دستور پزشک</h5><a asp-controller="HomeCareVisits" asp-action="Create" asp-route-planId="@Model.Id" class="btn btn-sm btn-main">+ ثبت گزارش</a></div>
+    <div class="table-responsive-mobile"><table class="table"><thead><tr><th>تاریخ</th><th>نوع</th><th>فوریت</th><th>وضعیت بررسی</th><th>علائم حیاتی</th><th>گزارش</th><th>دستور پزشک</th><th></th></tr></thead><tbody>
+    @if (!Model.Visits.Any()) { <tr><td colspan="8" class="text-muted">گزارشی ثبت نشده است.</td></tr> }
+    @foreach (var v in Model.Visits.OrderByDescending(x => x.VisitDate))
+    {
+        var priorityBadge = v.ReportPriority == "فوری" ? "bg-danger" : v.ReportPriority == "مهم" ? "bg-warning text-dark" : "bg-success";
+        var reviewBadge = v.PhysicianReviewStatus == "بررسی‌شده" ? "bg-success" : v.PhysicianReviewStatus == "بررسی لازم ندارد" ? "bg-secondary" : "bg-warning text-dark";
+        <tr>
+            <td>@v.VisitDate.ToPersianDateTime()</td>
+            <td>@v.VisitType<br /><small class="text-muted">@(v.VisitNurseName ?? v.CreatedByUser?.FullName ?? "-")</small></td>
+            <td><span class="badge @priorityBadge">@v.ReportPriority</span></td>
+            <td><span class="badge @reviewBadge">@v.PhysicianReviewStatus</span></td>
+            <td>@(v.SystolicBloodPressure.HasValue ? $"{v.SystolicBloodPressure}/{v.DiastolicBloodPressure}" : "") @if(v.Pulse.HasValue){<span> | نبض @v.Pulse</span>} @if(v.OxygenSaturation.HasValue){<span> | O2 @($"{v.OxygenSaturation}%")</span>}</td>
+            <td>@v.NurseReport</td>
+            <td>
+                @if (!string.IsNullOrWhiteSpace(v.PhysicianOrderText))
+                {
+                    <span class="badge bg-success-subtle text-success">ثبت شده</span>
+                    @if (v.OrderSeenAt.HasValue) { <span class="badge bg-info-subtle text-info">مشاهده شد</span> }
+                }
+                else if (v.NeedDoctorReview)
+                {
+                    <span class="badge bg-warning text-dark">منتظر دستور</span>
+                }
+                else
+                {
+                    <span class="text-muted">-</span>
+                }
+            </td>
+            <td><div class="d-flex gap-1 flex-wrap">
+                <a asp-controller="HomeCareVisits" asp-action="Details" asp-route-id="@v.Id" class="btn btn-sm btn-main">جزئیات</a>
+                @if (v.PhysicianReviewStatus != "بررسی‌شده")
+                {
+                    <a asp-controller="HomeCareVisits" asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-light">ویرایش</a>
+                    <a asp-controller="HomeCareVisits" asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">حذف</a>
+                }
+            </div></td>
+        </tr>
+    }
+    </tbody></table></div>
+</div>
+<div class="homecare-detail-bottom-actions mt-3 d-flex gap-2 flex-wrap">
+    <a asp-action="Index" asp-route-filter="mine" class="btn btn-back"><i class="bi bi-arrow-right"></i> بازگشت به هوم‌کرها</a>
+    <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-outline-primary">پرونده بیمار</a>
+</div>
+<style>
+    .homecare-page-header h4 i { color: #00856f; }
+    .homecare-summary-card { position: relative; overflow: hidden; }
+    .summary-icon { width:54px; height:54px; border-radius:20px; display:flex; align-items:center; justify-content:center; background:rgba(0,133,111,.10); color:#00856f; font-size:1.5rem; margin-bottom:14px; }
+</style>

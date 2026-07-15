@@ -1,0 +1,117 @@
+@{
+    Layout = "_PublicPrescriptionLayout";
+    ViewData["Title"] = "درگاه خدمات نیکان سلامت";
+}
+
+<section class="public-portal-page">
+    <header class="public-portal-topbar">
+        <a asp-controller="Home" asp-action="Index" class="public-portal-logo" aria-label="نیکان سلامت">
+            <img src="/images/nikan-logo.png" alt="نیکان سلامت" />
+            <span>
+                <strong>نیکان سلامت</strong>
+                <small>درگاه خدمات درمانی</small>
+            </span>
+        </a>
+
+        <div class="public-portal-actions">
+            <span class="public-lang-badge"><i class="bi bi-globe2"></i> فارسی</span>
+            <a asp-controller="Account" asp-action="Login" class="public-login-pill">
+                <i class="bi bi-person"></i>
+                ورود کاربران
+            </a>
+        </div>
+    </header>
+
+    <section class="public-services-hero public-services-hero-pro">
+        <div class="public-services-hero-content">
+            <span class="public-hero-eyebrow">درخواست خدمات درمانی</span>
+            <h1>درگاه خدمات نیکان سلامت</h1>
+            <p>با چند قدم ساده درخواست خود را ثبت کنید. تیم نیکان سلامت درخواست شما را بررسی و نتیجه را از طریق پیامک اطلاع‌رسانی می‌کند.</p>
+
+            <div class="public-hero-features">
+                <span><i class="bi bi-shield-check"></i> امن و مطمئن</span>
+                <span><i class="bi bi-clock-history"></i> پاسخگویی سریع</span>
+                <span><i class="bi bi-patch-check"></i> تحت نظارت نیکان سلامت</span>
+            </div>
+        </div>
+
+        <div class="public-hero-visual" aria-hidden="true">
+            <div class="public-hero-visual-card">
+                <i class="bi bi-clipboard2-pulse"></i>
+                <span class="public-hero-check"><i class="bi bi-check2"></i></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="public-services-section-heading">
+        <h2>خدمات قابل درخواست</h2>
+        <span></span>
+    </section>
+
+    <div class="public-services-grid public-services-grid-pro">
+        <div class="public-service-card disabled-service public-service-card-pro public-service-card-blue">
+            <div class="public-service-icon-wrap"><i class="bi bi-chat-heart"></i></div>
+            <strong>مشاوره درمانی</strong>
+            <span>ثبت درخواست مشاوره و راهنمایی درمانی توسط متخصصان نیکان سلامت.</span>
+            <em>به‌زودی</em>
+        </div>
+
+        <a asp-controller="PrescriptionRequests" asp-action="Public" class="public-service-card active-service public-service-card-pro public-service-card-featured">
+            <b class="public-service-ribbon">پرکاربردترین</b>
+            <div class="public-service-icon-wrap"><i class="bi bi-prescription2"></i></div>
+            <strong>درخواست نسخه</strong>
+            <span>ثبت درخواست نسخه جدید یا تمدید نسخه، اعلام پرداخت کارت‌به‌کارت و دریافت کد پیگیری.</span>
+            <em>
+                ثبت درخواست نسخه
+                <i class="bi bi-arrow-left-short"></i>
+            </em>
+        </a>
+
+        <a asp-controller="PrescriptionRequests" asp-action="PublicStatus" class="public-service-card active-service public-service-card-pro public-service-card-blue">
+            <div class="public-service-icon-wrap"><i class="bi bi-search-heart"></i></div>
+            <strong>پیگیری درخواست نسخه</strong>
+            <span>مشاهده وضعیت درخواست، پرداخت، ارسال پیامک و کد رهگیری نسخه با کد پیگیری.</span>
+            <em>
+                پیگیری درخواست
+                <i class="bi bi-arrow-left-short"></i>
+            </em>
+        </a>
+
+        <div class="public-service-card disabled-service public-service-card-pro public-service-card-purple">
+            <div class="public-service-icon-wrap"><i class="bi bi-house-heart"></i></div>
+            <strong>خدمات مراقبت در منزل</strong>
+            <span>ثبت درخواست خدمات پرستاری، فیزیوتراپی و مراقبت پزشکی در منزل.</span>
+            <em>به‌زودی</em>
+        </div>
+    </div>
+
+    <section class="public-services-steps">
+        <div class="public-steps-title">
+            <i class="bi bi-clipboard2-check"></i>
+            <strong>نحوه ثبت درخواست چگونه است؟</strong>
+        </div>
+        <div class="public-step-item">
+            <span>۱</span>
+            <div>
+                <strong>انتخاب خدمت</strong>
+                <small>سرویس مورد نظر خود را انتخاب کنید.</small>
+            </div>
+        </div>
+        <i class="bi bi-chevron-left public-step-separator"></i>
+        <div class="public-step-item">
+            <span>۲</span>
+            <div>
+                <strong>تکمیل اطلاعات</strong>
+                <small>فرم مربوط را با اطلاعات دقیق تکمیل کنید.</small>
+            </div>
+        </div>
+        <i class="bi bi-chevron-left public-step-separator"></i>
+        <div class="public-step-item">
+            <span>۳</span>
+            <div>
+                <strong>ثبت و پیگیری</strong>
+                <small>درخواست ثبت شده و می‌توانید وضعیت آن را پیگیری کنید.</small>
+            </div>
+        </div>
+    </section>
+</section>

@@ -1,0 +1,150 @@
+@model AppUser
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var serviceDomains = ViewBag.ServiceDomains as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var hospitalScopes = ViewBag.HospitalScopes as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var homeCareCompanies = ViewBag.HomeCareCompanies as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+<div class="record-form-modern user-form-modern">
+    <div class="panel user-form-panel">
+        <form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" method="post">
+            <input asp-for="Id" type="hidden" />
+            <input asp-for="CreatedAt" type="hidden" />
+            <input asp-for="ProfileImagePath" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <section class="user-form-section">
+                <div class="user-form-section-title">
+                    <span class="user-form-icon"><i class="bi bi-person-badge"></i></span>
+                    <div>
+                        <h6>اطلاعات کاربری</h6>
+                        <p>مشخصات ورود و نقش کاربر را وارد کن.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" placeholder="نام و نام خانوادگی" />
+                        <span asp-validation-for="FullName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Username" class="form-label"></label>
+                        <input asp-for="Username" class="form-control" dir="ltr" placeholder="username" />
+                        <span asp-validation-for="Username" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" placeholder="رمز عبور" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                        @if (Model.Id != 0)
+                        {
+                            <small class="text-muted">برای تغییر رمز، مقدار جدید را وارد کن؛ در غیر این صورت خالی بگذار.</small>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Mobile" class="form-label"></label>
+                        <input asp-for="Mobile" class="form-control" dir="ltr" placeholder="09..." />
+                        <span asp-validation-for="Mobile" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Role" class="form-label"></label>
+                        <select asp-for="Role" class="form-select searchable-select" asp-items="ViewBag.Roles"></select>
+                        <span asp-validation-for="Role" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 homecare-company-field" style="display:@((Model.Role == AppRole.HomeCareCompany || Model.Role == AppRole.HomeCareNurse) ? "block" : "none")">
+                        <label asp-for="HomeCareCompanyName" class="form-label"></label>
+                        <select asp-for="HomeCareCompanyName" class="form-select searchable-select" asp-items="homeCareCompanies">
+                            <option value="">انتخاب شرکت هوم‌کر</option>
+                        </select>
+                        <span asp-validation-for="HomeCareCompanyName" class="text-danger"></span>
+                        <div class="form-text">شرکت هوم‌کر همه پرونده‌های شرکت را می‌بیند؛ پرستار فقط پرونده‌های تخصیص‌یافته به خودش را می‌بیند.</div>
+                    </div>
+                    <div class="col-12">
+                        <div class="hospital-access-card">
+                            <div class="hospital-access-head">
+                                <div>
+                                    <label asp-for="HospitalScope" class="form-label mb-1"></label>
+                                    <p>بیمارستان‌هایی را انتخاب کن که کاربر مجاز است اطلاعات همان‌ها را ببیند یا ثبت کند.</p>
+                                </div>
+                                <span class="hospital-access-badge"><i class="bi bi-hospital"></i> دسترسی بیمارستانی</span>
+                            </div>
+                            <div class="hospital-scope-grid hospital-scope-grid-modern">
+                                @foreach (var item in hospitalScopes)
+                                {
+                                    var hospitalValue = item.Value ?? item.Text ?? string.Empty;
+                                    var hospitalTitle = item.Text ?? item.Value ?? string.Empty;
+                                    var id = $"hospitalScope_{Math.Abs(hospitalValue.GetHashCode())}";
+                                    <label class="hospital-scope-card" for="@id">
+                                        <input id="@id" type="checkbox" name="selectedHospitalScopes" value="@hospitalValue" checked="@(item.Selected ? "checked" : null)" />
+                                        <span class="hospital-card-icon"><i class="bi bi-building"></i></span>
+                                        <span class="hospital-card-title">@hospitalTitle</span>
+                                        <span class="hospital-card-check"><i class="bi bi-check2"></i></span>
+                                    </label>
+                                }
+                            </div>
+                            <div class="form-text hospital-access-help"><i class="bi bi-info-circle"></i> اگر هیچ بیمارستانی انتخاب نشود، کاربر به همه بیمارستان‌ها دسترسی دارد. برای محدود کردن، یک یا چند بیمارستان را انتخاب کن.</div>
+                            <span asp-validation-for="HospitalScope" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="user-form-section">
+                <div class="user-form-section-title">
+                    <span class="user-form-icon"><i class="bi bi-heart-pulse"></i></span>
+                    <div>
+                        <h6>حوزه‌های خدمات مجاز</h6>
+                        <p>برای کاربر خدماتی، حوزه‌های قابل مشاهده و انجام خدمت را انتخاب کن.</p>
+                    </div>
+                </div>
+                <div class="service-domain-grid">
+                    @foreach (var item in serviceDomains)
+                    {
+                        var domainValue = item.Value ?? item.Text ?? string.Empty;
+                        var domainTitle = item.Text ?? item.Value ?? string.Empty;
+                        var id = $"serviceDomain_{Math.Abs(domainValue.GetHashCode())}";
+                        <label class="service-domain-chip" for="@id">
+                            <input id="@id" type="checkbox" name="selectedServiceDomains" value="@domainValue" checked="@(item.Selected ? "checked" : null)" />
+                            <span class="chip-check"><i class="bi bi-check2"></i></span>
+                            <span>@domainTitle</span>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="ServiceDomains" class="text-danger"></span>
+            </section>
+
+            <section class="user-form-section user-status-section">
+                <label class="user-active-card">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <span class="user-active-icon"><i class="bi bi-toggle-on"></i></span>
+                    <span>
+                        <strong>کاربر فعال باشد؟</strong>
+                        <small>در صورت غیرفعال شدن، کاربر امکان ورود به سامانه را نخواهد داشت.</small>
+                    </span>
+                </label>
+            </section>
+
+            <div class="form-actions user-form-actions">
+                <button class="btn btn-main" type="submit"><i class="bi bi-check2"></i> ذخیره</button>
+                <a asp-action="Index" class="btn-back btn btn-soft-secondary">بازگشت</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function(){
+    const roleSelect = document.querySelector('[name="Role"]');
+    const companyField = document.querySelector('.homecare-company-field');
+    const companySelect = document.querySelector('[name="HomeCareCompanyName"]');
+    function toggleHomeCareCompany(){
+        if(!roleSelect || !companyField) return;
+        const isHomeCare = roleSelect.value === 'HomeCareCompany' || roleSelect.value === 'HomeCareNurse';
+        companyField.style.display = isHomeCare ? 'block' : 'none';
+        if(!isHomeCare && companySelect) companySelect.value = '';
+    }
+    roleSelect?.addEventListener('change', toggleHomeCareCompany);
+    toggleHomeCareCompany();
+})();
+</script>

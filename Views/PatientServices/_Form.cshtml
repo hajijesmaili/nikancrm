@@ -1,0 +1,277 @@
+@model PatientServiceRecord
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="CreatedAt" />
+<input type="hidden" asp-for="CreatedBy" />
+<input type="hidden" asp-for="RecurringGroupId" />
+<input type="hidden" asp-for="SessionNumber" />
+<input type="hidden" asp-for="TotalSessions" />
+
+<div class="patient-form-modern service-form-modern">
+    <section class="patient-form-section">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon route"><i class="bi bi-heart-pulse"></i></span>
+            <div>
+                <strong>انتخاب بیمار و خدمت</strong>
+                <small>ابتدا بیمار و نوع خدمت را مشخص کن؛ سپس تاریخ و وضعیت انجام خدمت را ثبت کن.</small>
+            </div>
+        </div>
+
+        @if (ViewBag.Patient != null)
+        {
+            <input type="hidden" asp-for="PatientId" />
+            <div class="selected-patient-card mb-3">
+                <span class="selected-patient-icon"><i class="bi bi-person-check"></i></span>
+                <div>
+                    <strong>خدمت برای بیمار</strong>
+                    <small>@ViewBag.Patient?.FullName</small>
+                </div>
+            </div>
+        }
+
+        <div class="row g-3">
+            @if (ViewBag.Patient == null)
+            {
+                <div class="col-12">
+                    <label asp-for="PatientId" class="form-label"></label>
+                    <div class="input-with-soft-icon searchable-soft-field">
+                        <i class="bi bi-search"></i>
+                        <select asp-for="PatientId" asp-items="ViewBag.Patients" class="form-select searchable-select">
+                            <option value="">انتخاب بیمار...</option>
+                        </select>
+                    </div>
+                    <span asp-validation-for="PatientId" class="text-danger small"></span>
+                    <small class="optional-field-hint"><i class="bi bi-info-circle"></i> نام، کد ملی یا موبایل بیمار را جستجو کن و سپس خدمت را ثبت کن.</small>
+                </div>
+            }
+
+            <div class="col-md-6">
+                <label asp-for="MedicalServiceId" class="form-label"></label>
+                <div class="input-with-soft-icon searchable-soft-field">
+                    <i class="bi bi-search"></i>
+                    <select asp-for="MedicalServiceId" asp-items="ViewBag.Services" class="form-select searchable-select" id="medicalServiceSelect">
+                        <option value="">انتخاب خدمت...</option>
+                    </select>
+                </div>
+                <span asp-validation-for="MedicalServiceId" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="ServiceDate" class="form-label"></label>
+                <div class="input-with-soft-icon date-field">
+                    <i class="bi bi-calendar3"></i>
+                    <input type="text" class="form-control persian-date-input" data-type="datetime" data-target="ServiceDate" value="@Model.ServiceDate.ToPersianDateTime()" placeholder="۱۴۰۵/۰۳/۲۱ ۱۰:۳۰" autocomplete="off" />
+                    <input asp-for="ServiceDate" type="hidden" value="@Model.ServiceDate.ToIsoDateTime()" />
+                </div>
+                <span asp-validation-for="ServiceDate" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" asp-items="ViewBag.Statuses" class="form-select searchable-select"></select>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Price" class="form-label">مبلغ (ریال)</label>
+                <div class="input-group money-input-group modern-money-input">
+                    <input asp-for="Price" type="text" value='@(Model.Price.HasValue && Model.Price.Value > 0 ? PersianDateHelper.ToPersianDigits(Model.Price.Value.ToString("N0")) : string.Empty)' class="form-control money-input" inputmode="numeric" autocomplete="off" placeholder="اگر خالی بماند از مبلغ خدمت برداشته می‌شود" />
+                    <span class="input-group-text money-currency-label">ریال</span>
+                </div>
+                <small class="optional-field-hint"><i class="bi bi-info-circle"></i> مبلغ را به ریال وارد کن؛ عدد هنگام تایپ سه‌رقمی جدا می‌شود.</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="patient-form-section">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon service"><i class="bi bi-person-badge"></i></span>
+            <div>
+                <strong>ارائه‌دهنده و محل خدمت</strong>
+                <small>محل انجام خدمت را بدون مقدار پیش‌فرض انتخاب کن تا ثبت اشتباه کمتر شود.</small>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="ServiceProviderName" class="form-label">ارائه‌دهنده خدمت</label>
+                <input asp-for="ServiceProviderName" class="form-control" placeholder="مثلاً آرمان آراسته" id="serviceProviderNameInput" />
+                <span asp-validation-for="ServiceProviderName" class="text-danger small"></span>
+                <small class="optional-field-hint"><i class="bi bi-info-circle"></i> برای پرستار خصوصی، نام پرستار به‌صورت خودکار به عنوان ارائه‌دهنده ثبت می‌شود.</small>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ServiceLocation" class="form-label">محل انجام خدمت <span class="text-danger">*</span></label>
+                <select asp-for="ServiceLocation" class="form-select searchable-select" id="serviceLocationSelect">
+                    <option value="">انتخاب محل خدمت...</option>
+                    <option value="منزل بیمار">منزل بیمار</option>
+                    <option value="بیمارستان">بیمارستان</option>
+                    <option value="مرکز درمانی">مرکز درمانی</option>
+                    <option value="سایر">سایر</option>
+                </select>
+                <span asp-validation-for="ServiceLocation" class="text-danger small"></span>
+            </div>
+            <div class="col-md-12 d-none" id="serviceLocationOtherBox">
+                <label asp-for="ServiceLocationOther" class="form-label">توضیح محل خدمت <span class="text-danger">*</span></label>
+                <input asp-for="ServiceLocationOther" class="form-control" placeholder="مثلاً کلینیک، مرکز تصویربرداری، منزل همراه بیمار و ..." />
+                <span asp-validation-for="ServiceLocationOther" class="text-danger small"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="patient-form-section private-nurse-service-section" id="privateNurseServiceSection">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon nurse"><i class="bi bi-person-heart"></i></span>
+            <div>
+                <strong>اطلاعات پرستار خصوصی</strong>
+                <small>برای خدمت «پرستار خصوصی»، نام پرستار به‌عنوان ارائه‌دهنده خدمت ثبت می‌شود.</small>
+            </div>
+        </div>
+
+        <div class="private-nurse-hint mb-3">
+            <i class="bi bi-info-circle"></i>
+            <span>نام پرستار خصوصی به‌صورت خودکار در فیلد «ارائه‌دهنده خدمت» ذخیره و در گزارش‌ها نمایش داده می‌شود.</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-12">
+                <label asp-for="PrivateNurseName" class="form-label">نام پرستار خصوصی <span class="text-danger">*</span></label>
+                <input asp-for="PrivateNurseName" class="form-control" placeholder="نام و نام خانوادگی پرستار" data-private-nurse-name="true" />
+                <span asp-validation-for="PrivateNurseName" class="text-danger small"></span>
+                <small class="optional-field-hint"><i class="bi bi-info-circle"></i> تاریخ خدمت از فیلد عمومی «تاریخ انجام خدمت» و محل خدمت از بخش «محل انجام خدمت» ثبت می‌شود.</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="patient-form-section">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon"><i class="bi bi-arrow-repeat"></i></span>
+            <div>
+                <strong>تکرار خدمت</strong>
+                <small>برای خدمات چندجلسه‌ای مثل گفتاردرمانی یا جلسات متوالی استفاده می‌شود.</small>
+            </div>
+        </div>
+
+        <div class="service-recurring-card">
+            <div>
+                <strong>خدمت تکرارشونده</strong>
+                <small>برای خدمت تک‌جلسه‌ای مثل CT Scan این گزینه را فعال نکن.</small>
+            </div>
+            <div class="form-check form-switch m-0">
+                <input asp-for="IsRecurring" class="form-check-input" type="checkbox" id="isRecurringService" />
+            </div>
+        </div>
+
+        <div class="recurring-service-box mt-3" id="recurringServiceBox">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="RecurrencePattern" class="form-label"></label>
+                    <select asp-for="RecurrencePattern" class="form-select searchable-select">
+                        <option value="روزانه">روزانه</option>
+                        <option value="یک روز در میان">یک روز در میان</option>
+                        <option value="هفتگی">هفتگی</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="RecurrenceStartDate" class="form-label"></label>
+                    <div class="input-with-soft-icon date-field">
+                        <i class="bi bi-calendar-plus"></i>
+                        <input type="text" class="form-control persian-date-input" data-type="date" data-target="RecurrenceStartDate" value="@(Model.RecurrenceStartDate.HasValue ? Model.RecurrenceStartDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۱" autocomplete="off" />
+                        <input asp-for="RecurrenceStartDate" type="hidden" value="@(Model.RecurrenceStartDate.HasValue ? Model.RecurrenceStartDate.Value.ToIsoDate() : string.Empty)" />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="RecurrenceEndDate" class="form-label"></label>
+                    <div class="input-with-soft-icon date-field">
+                        <i class="bi bi-calendar-check"></i>
+                        <input type="text" class="form-control persian-date-input" data-type="date" data-target="RecurrenceEndDate" value="@(Model.RecurrenceEndDate.HasValue ? Model.RecurrenceEndDate.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۳/۲۸" autocomplete="off" />
+                        <input asp-for="RecurrenceEndDate" type="hidden" value="@(Model.RecurrenceEndDate.HasValue ? Model.RecurrenceEndDate.Value.ToIsoDate() : string.Empty)" />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="RecurrenceCount" class="form-label"></label>
+                    <input asp-for="RecurrenceCount" class="form-control" min="1" max="100" placeholder="مثلاً ۵" />
+                    <span asp-validation-for="RecurrenceCount" class="text-danger small"></span>
+                </div>
+                <div class="col-md-8 d-flex align-items-end">
+                    <div class="service-info-note w-100">
+                        <i class="bi bi-lightbulb"></i>
+                        <span>اگر تعداد جلسات را وارد کنی، سیستم حداکثر همان تعداد جلسه می‌سازد؛ اگر فقط تاریخ پایان بدهی، بر اساس الگوی تکرار تا تاریخ پایان جلسه ایجاد می‌شود.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="patient-form-section patient-form-section-notes">
+        <div class="patient-form-section-title">
+            <span class="patient-form-icon note"><i class="bi bi-journal-medical"></i></span>
+            <div>
+                <strong>نتیجه و توضیحات</strong>
+                <small>گزارش کارشناس، نتیجه خدمت و توضیحات تکمیلی را ثبت کن.</small>
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Result" class="form-label"></label>
+                <textarea asp-for="Result" class="form-control speech-textarea" rows="4" placeholder="نتیجه، گزارش کارشناس یا توضیح خدمت"></textarea>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control speech-textarea" rows="4"></textarea>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="form-actions mt-4">
+    <button type="submit" class="btn btn-main"><i class="bi bi-check2-circle"></i> ذخیره خدمت</button>
+    @if (Model.PatientId > 0)
+    {
+        <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId" class="btn-back btn btn-light">بازگشت به پرونده</a>
+    }
+    else
+    {
+        <a asp-controller="PatientServices" asp-action="Index" class="btn-back btn btn-light">بازگشت به خدمات</a>
+    }
+</div>
+
+<script>
+(function () {
+    const chk = document.getElementById('isRecurringService');
+    const box = document.getElementById('recurringServiceBox');
+    function syncRecurringBox() {
+        if (chk && box) box.classList.toggle('d-none', !chk.checked);
+    }
+    if (chk) chk.addEventListener('change', syncRecurringBox);
+    syncRecurringBox();
+
+    const serviceSelect = document.getElementById('medicalServiceSelect');
+    const nurseSection = document.getElementById('privateNurseServiceSection');
+    const providerInput = document.getElementById('serviceProviderNameInput');
+    const locationSelect = document.getElementById('serviceLocationSelect');
+    const locationOtherBox = document.getElementById('serviceLocationOtherBox');
+    function syncServiceLocationOther() {
+        if (!locationSelect || !locationOtherBox) return;
+        locationOtherBox.classList.toggle('d-none', locationSelect.value !== 'سایر');
+    }
+    if (locationSelect) locationSelect.addEventListener('change', syncServiceLocationOther);
+    syncServiceLocationOther();
+
+    function syncPrivateNurseSection() {
+        if (!serviceSelect || !nurseSection) return;
+        const text = serviceSelect.options[serviceSelect.selectedIndex]?.text || '';
+        const isPrivateNurse = text.includes('پرستار خصوصی');
+        nurseSection.classList.toggle('d-none', !isPrivateNurse);
+        if (providerInput) {
+            providerInput.readOnly = isPrivateNurse;
+            providerInput.classList.toggle('bg-light', isPrivateNurse);
+            if (isPrivateNurse) providerInput.placeholder = 'از نام پرستار خصوصی تکمیل می‌شود';
+            else providerInput.placeholder = 'مثلاً آرمان آراسته';
+        }
+        const nurseNameInput = nurseSection.querySelector('[data-private-nurse-name="true"]');
+        if (nurseNameInput) {
+            nurseNameInput.required = isPrivateNurse;
+        }
+    }
+    if (serviceSelect) serviceSelect.addEventListener('change', syncPrivateNurseSection);
+    syncPrivateNurseSection();
+})();
+</script>

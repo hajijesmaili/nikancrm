@@ -1,0 +1,244 @@
+@model PagedResult<PatientHospitalization>
+@{
+    ViewData["Title"] = "مدیریت بستری‌ها";
+    var q = ViewBag.Query as string;
+    var admissionFrom = ViewBag.AdmissionFrom as DateTime?;
+    var admissionTo = ViewBag.AdmissionTo as DateTime?;
+    var dischargeFrom = ViewBag.DischargeFrom as DateTime?;
+    var dischargeTo = ViewBag.DischargeTo as DateTime?;
+    var currentSortBy = (ViewBag.SortBy as string) ?? "admission";
+    var currentSortDir = (ViewBag.SortDir as string) ?? "desc";
+    var currentReturnUrl = Context.Request.Path + Context.Request.QueryString;
+    bool? isIpd = ViewBag.IsIPD as bool?;
+
+    string BuildSortUrl(string sortBy)
+    {
+        var nextDir = string.Equals(currentSortBy, sortBy, StringComparison.OrdinalIgnoreCase) && currentSortDir == "asc" ? "desc" : "asc";
+        var routeValues = new Microsoft.AspNetCore.Routing.RouteValueDictionary();
+        foreach (var item in Context.Request.Query)
+        {
+            if (!string.Equals(item.Key, "sortBy", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(item.Key, "sortDir", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(item.Key, "page", StringComparison.OrdinalIgnoreCase))
+            {
+                routeValues[item.Key] = item.Value.ToString();
+            }
+        }
+        routeValues["sortBy"] = sortBy;
+        routeValues["sortDir"] = nextDir;
+        routeValues["page"] = 1;
+        return Url.Action("Index", "PatientHospitalizations", routeValues) ?? "#";
+    }
+
+    string SortHeaderClass(string sortBy) => string.Equals(currentSortBy, sortBy, StringComparison.OrdinalIgnoreCase) ? $"sortable-header active {currentSortDir}" : "sortable-header";
+    string SortIcon(string sortBy) => string.Equals(currentSortBy, sortBy, StringComparison.OrdinalIgnoreCase) ? (currentSortDir == "asc" ? "bi-sort-up" : "bi-sort-down") : "bi-arrow-down-up";
+}
+
+@await Html.PartialAsync("_PageHeader", new PageHeaderViewModel
+{
+    Title = "مدیریت بستری‌های بیماران",
+    Description = "لیست بستری‌های ثبت‌شده برای همه بیماران",
+    Actions = new List<PageHeaderActionViewModel>
+    {
+        new() { Text = "گزارش و آمار بستری", ActionName = "Report", Icon = "bi-bar-chart-line", CssClass = "btn btn-outline-primary" },
+        new() { Text = "بستری جدید", ActionName = "Create", Icon = "bi-plus-lg", CssClass = "btn btn-main" }
+    }
+})
+
+<div class="panel mb-3 hospitalization-filter-panel">
+    <form method="get" class="row g-3 align-items-end">
+        <input type="hidden" name="sortBy" value="@currentSortBy" />
+        <input type="hidden" name="sortDir" value="@currentSortDir" />
+        <div class="col-lg-3 col-md-6">
+            <label class="form-label">جستجو</label>
+            <input type="text" name="q" value="@q" class="form-control" placeholder="نام بیمار، موبایل، کد ملی، تشخیص..." />
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">بیمارستان</label>
+            <select name="hospitalName" id="hospitalizationHospitalFilter" class="form-select" asp-items="ViewBag.Hospitals">
+                <option value="">همه بیمارستان‌ها</option>
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">بخش</label>
+            <select name="wardName" id="hospitalizationWardFilter" class="form-select" asp-items="ViewBag.Departments">
+                <option value="">همه بخش‌ها</option>
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">پزشک</label>
+            <select name="doctorId" class="form-select" asp-items="ViewBag.Doctors">
+                <option value="">همه پزشکان</option>
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">وضعیت</label>
+            <select name="status" class="form-select" asp-items="ViewBag.Statuses">
+                <option value="">همه وضعیت‌ها</option>
+            </select>
+        </div>
+
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">بستری از</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="admissionFrom" value="@(admissionFrom.HasValue ? admissionFrom.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۴/۰۱" autocomplete="off" />
+            <input type="hidden" name="admissionFrom" id="admissionFrom" value="@admissionFrom.ToIsoDate()" />
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">بستری تا</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="admissionTo" value="@(admissionTo.HasValue ? admissionTo.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۴/۳۱" autocomplete="off" />
+            <input type="hidden" name="admissionTo" id="admissionTo" value="@admissionTo.ToIsoDate()" />
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">ترخیص از</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="dischargeFrom" value="@(dischargeFrom.HasValue ? dischargeFrom.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۴/۰۱" autocomplete="off" />
+            <input type="hidden" name="dischargeFrom" id="dischargeFrom" value="@dischargeFrom.ToIsoDate()" />
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">ترخیص تا</label>
+            <input type="text" class="form-control persian-date-input" data-type="date" data-target="dischargeTo" value="@(dischargeTo.HasValue ? dischargeTo.Value.ToPersianDate() : string.Empty)" placeholder="۱۴۰۵/۰۴/۳۱" autocomplete="off" />
+            <input type="hidden" name="dischargeTo" id="dischargeTo" value="@dischargeTo.ToIsoDate()" />
+        </div>
+
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label">بیمار IPD</label>
+            <select name="isIpd" class="form-select">
+                @if (isIpd == null) { <option value="" selected>همه</option> } else { <option value="">همه</option> }
+                @if (isIpd == true) { <option value="true" selected>فقط IPD</option> } else { <option value="true">فقط IPD</option> }
+                @if (isIpd == false) { <option value="false" selected>غیر IPD</option> } else { <option value="false">غیر IPD</option> }
+            </select>
+        </div>
+
+        <div class="col-lg-2 col-md-6 d-flex gap-2">
+            <button class="btn btn-main flex-fill"><i class="bi bi-search"></i> جستجو</button>
+            <a asp-action="Index" class="btn btn-light">پاک</a>
+        </div>
+    </form>
+</div>
+
+<div class="small text-muted mb-2">
+    نمایش @PersianDateHelper.ToPersianDigits(Model.FirstItemNumber) تا @PersianDateHelper.ToPersianDigits(Model.LastItemNumber)
+    از @PersianDateHelper.ToPersianDigits(Model.TotalItems) سابقه بستری
+</div>
+
+<div class="panel desktop-table">
+    <div class="table-responsive-mobile">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th><a class='@(SortHeaderClass("patient"))' href='@BuildSortUrl("patient")'>بیمار <i class='bi @SortIcon("patient")'></i></a></th>
+                    <th><a class='@(SortHeaderClass("hospital"))' href='@BuildSortUrl("hospital")'>بیمارستان <i class='bi @SortIcon("hospital")'></i></a></th>
+                    <th><a class='@(SortHeaderClass("ward"))' href='@BuildSortUrl("ward")'>بخش <i class='bi @SortIcon("ward")'></i></a></th>
+                    <th><a class='@(SortHeaderClass("doctor"))' href='@BuildSortUrl("doctor")'>پزشک <i class='bi @SortIcon("doctor")'></i></a></th>
+                    <th>معرف بستری</th>
+                    <th><a class='@(SortHeaderClass("admission"))' href='@BuildSortUrl("admission")'>تاریخ بستری <i class='bi @SortIcon("admission")'></i></a></th>
+                    <th><a class='@(SortHeaderClass("discharge"))' href='@BuildSortUrl("discharge")'>تاریخ ترخیص <i class='bi @SortIcon("discharge")'></i></a></th>
+                    <th><a class='@(SortHeaderClass("status"))' href='@BuildSortUrl("status")'>وضعیت <i class='bi @SortIcon("status")'></i></a></th>
+                    <th class="hospitalization-actions-head">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr>
+                        <td colspan="9">
+                            @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel
+                            {
+                                Icon = "bi-hospital",
+                                Title = "سابقه بستری پیدا نشد",
+                                Description = "برای فیلترهای انتخاب‌شده بستری ثبت نشده است.",
+                                ActionText = "ثبت بستری جدید",
+                                ActionUrl = Url.Action("Create", "PatientHospitalizations"),
+                                ActionIcon = "bi-plus-lg"
+                            })
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@item.Patient?.FullName @if(item.Patient?.IsIPD == true){<span class="badge ipd-badge">IPD</span>}</td>
+                            <td>@item.HospitalName</td>
+                            <td>@item.WardName</td>
+                            <td>@item.Doctor?.FullName</td>
+                            <td><span>@(item.Referrer?.FullName ?? "-")</span><div class="small text-muted">@(item.EntrySource ?? "")</div></td>
+                            <td>@item.AdmissionDate.ToPersianDate()</td>
+                            <td>@item.DischargeDate.ToPersianDate()</td>
+                            <td>@item.Status</td>
+                            <td class="action-cell list-action-cell hospitalization-actions-cell">
+                                <div class="patient-icon-actions list-icon-actions hospitalization-actions" aria-label="عملیات بستری">
+                                    <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon primary" data-tooltip="پرونده بیمار" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon success" data-tooltip="ویرایش بستری" title="ویرایش بستری"><i class="bi bi-pencil-square"></i></a>
+                                    <a asp-controller="ReferrerPayments" asp-action="Create" asp-route-patientId="@item.PatientId" asp-route-referrerId="@item.ReferrerId" asp-route-hospitalizationId="@item.Id" class="patient-action-icon payment" data-tooltip="پرداخت معرف این بستری" title="پرداخت معرف این بستری"><i class="bi bi-credit-card-2-front"></i></a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon danger hospitalization-delete-action" data-tooltip="حذف بستری" title="حذف بستری"><i class="bi bi-trash"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mobile-card-list">
+    @if (!Model.Items.Any())
+    {
+        @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel
+        {
+            Icon = "bi-hospital",
+            Title = "سابقه بستری پیدا نشد",
+            Description = "برای فیلترهای انتخاب‌شده بستری ثبت نشده است."
+        })
+    }
+    @foreach (var item in Model.Items)
+    {
+        <div class="mobile-card">
+            <strong>@item.Patient?.FullName</strong> @if(item.Patient?.IsIPD == true){<span class="badge ipd-badge">IPD</span>}
+            <p><i class="bi bi-hospital"></i> @item.HospitalName - @item.WardName</p>
+            <p><i class="bi bi-person-badge"></i> @item.Doctor?.FullName</p>
+            <p><i class="bi bi-person-heart"></i> معرف: @(item.Referrer?.FullName ?? "ثبت نشده") @if(!string.IsNullOrWhiteSpace(item.EntrySource)){<span class="text-muted">- @item.EntrySource</span>}</p>
+            <p>@item.AdmissionDate.ToPersianDate() تا @item.DischargeDate.ToPersianDate()</p>
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="badge bg-light text-dark">@item.Status</span>
+                <div class="patient-icon-actions mobile-list-icon-actions hospitalization-actions" aria-label="عملیات بستری">
+                    <a asp-controller="Patients" asp-action="Details" asp-route-id="@item.PatientId" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon primary" data-tooltip="پرونده بیمار" title="پرونده بیمار"><i class="bi bi-folder2-open"></i></a>
+                    <a asp-action="Edit" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon success" data-tooltip="ویرایش بستری" title="ویرایش بستری"><i class="bi bi-pencil-square"></i></a>
+                                    <a asp-controller="ReferrerPayments" asp-action="Create" asp-route-patientId="@item.PatientId" asp-route-referrerId="@item.ReferrerId" asp-route-hospitalizationId="@item.Id" class="patient-action-icon payment" data-tooltip="پرداخت معرف این بستری" title="پرداخت معرف این بستری"><i class="bi bi-credit-card-2-front"></i></a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" asp-route-returnUrl="@currentReturnUrl" class="patient-action-icon danger hospitalization-delete-action" data-tooltip="حذف بستری" title="حذف بستری"><i class="bi bi-trash"></i></a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@await Html.PartialAsync("_Paging", Model)
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const hospitalSelect = document.getElementById('hospitalizationHospitalFilter');
+            const wardSelect = document.getElementById('hospitalizationWardFilter');
+            if (!hospitalSelect || !wardSelect) return;
+
+            hospitalSelect.addEventListener('change', async function () {
+                const hospitalName = this.value || '';
+                wardSelect.innerHTML = '<option value="">همه بخش‌ها</option>';
+                if (!hospitalName) return;
+
+                try {
+                    const response = await fetch(`/PatientHospitalizations/GetDepartments?hospitalName=${encodeURIComponent(hospitalName)}`);
+                    if (!response.ok) return;
+                    const departments = await response.json();
+                    departments.forEach(function (title) {
+                        const option = document.createElement('option');
+                        option.value = title;
+                        option.textContent = title;
+                        wardSelect.appendChild(option);
+                    });
+                } catch { }
+            });
+        });
+    </script>
+}

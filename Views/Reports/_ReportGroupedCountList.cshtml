@@ -1,0 +1,57 @@
+@model IEnumerable<ReportGroupItem>
+@{
+    var groups = Model?.ToList() ?? new List<ReportGroupItem>();
+    var index = 0;
+}
+
+@if (!groups.Any())
+{
+    @await Html.PartialAsync("_EmptyState", new EmptyStateViewModel { Icon = "bi-diagram-3", Title = "داده‌ای برای نمایش وجود ندارد" })
+}
+else
+{
+    <div class="report-group-list">
+        @foreach (var group in groups)
+        {
+            var collapseId = $"hospitalDeptGroup_{index++}";
+            <div class="report-group-item">
+                <button class="report-group-header" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="false" aria-controls="@collapseId">
+                    <span class="report-group-title">
+                        <i class="bi bi-hospital"></i>
+                        @group.Title
+                    </span>
+                    <span class="report-group-meta">
+                        <span class="badge bg-success rounded-pill">@PersianDateHelper.ToPersianDigits(group.Count)</span>
+                        <small>@PersianDateHelper.ToPersianDigits(group.Children.Count) بخش</small>
+                        <i class="bi bi-chevron-down"></i>
+                    </span>
+                </button>
+                <div class="collapse" id="@collapseId">
+                    <div class="report-group-details">
+                        @foreach (var child in group.Children)
+                        {
+                            if (!string.IsNullOrWhiteSpace(child.Url))
+                            {
+                                <a href="@child.Url" class="report-group-detail-row">
+                                    <span>@child.Title</span>
+                                    <strong>@PersianDateHelper.ToPersianDigits(child.Count)</strong>
+                                </a>
+                            }
+                            else
+                            {
+                                <div class="report-group-detail-row">
+                                    <span>@child.Title</span>
+                                    <strong>@PersianDateHelper.ToPersianDigits(child.Count)</strong>
+                                </div>
+                            }
+                        }
+                        @if (!string.IsNullOrWhiteSpace(group.Url))
+                        {
+                            <a href="@group.Url" class="btn btn-sm btn-light rounded-4 w-100 mt-2">مشاهده لیست بیماران این بیمارستان</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
